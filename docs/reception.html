@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#eef6fa">
+<title>お席くじ　受付</title>
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-view="reception">
+
+<section id="gate" hidden>
+  <img src="img/cat-serve.png" alt="" width="135" height="180">
+  <h1>お席くじ</h1>
+  <p></p>
+</section>
+
+<div id="app" hidden>
+  <header class="bar">
+    <p class="brand"><img src="img/ball.svg" alt="" width="28" height="28">お席くじ</p>
+    <nav aria-label="画面">
+      <button data-go="reception">受付</button>
+      <button data-go="chart" class="narrow-only">座席表</button>
+      <button data-go="staff">幹事</button>
+    </nav>
+    <p class="count"><span id="count-now">0</span> / <span id="count-all">0</span> 人</p>
+  </header>
+
+  <main>
+    <section id="panel-names" aria-labelledby="names-title">
+      <h1 id="names-title">お名前を押してください</h1>
+      <div id="all-here" hidden>
+        <img src="img/frog-sleep.png" alt="" width="105" height="108">
+        <p>全員そろいました</p>
+      </div>
+      <div id="names"></div>
+    </section>
+
+    <section id="panel-staff" aria-label="幹事">
+      <h2>参加者</h2>
+      <p class="note">名前を押すと、出欠の変更・受付の取り消し・席の移動ができます。席を移しても、その方の招待状に出る席は変わりません。</p>
+      <div id="staff-names"></div>
+
+      <h2>当日の追加</h2>
+      <form id="add-form">
+        <select id="add-group" aria-label="会社と所属"></select>
+        <input id="add-name" aria-label="名前" placeholder="名前" required maxlength="12" autocomplete="off">
+        <button>追加する</button>
+      </form>
+
+      <h2>テーブルの内訳</h2>
+      <table id="breakdown"></table>
+
+      <h2>記録</h2>
+      <div class="tools">
+        <button id="copy">座席表をコピー</button>
+        <button id="reset">受付を最初からやり直す</button>
+        <button id="forget">この端末から名簿を消す</button>
+      </div>
+    </section>
+
+    <section id="panel-room" aria-label="座席表">
+      <div id="moving" hidden><p></p><button>やめる</button></div>
+      <div id="room"></div>
+    </section>
+  </main>
+</div>
+
+<dialog id="draw" aria-labelledby="draw-name">
+  <div class="stage" data-stage="pick">
+    <button class="back" data-close>もどる</button>
+    <img src="img/star-ball.png" alt="" width="180" height="97">
+    <h2 id="draw-name"></h2>
+    <button class="primary" id="has-invite">招待状でくじを引きました</button>
+    <p>まだの方は、ボールを 1 つ選んでください</p>
+    <div id="balls"></div>
+  </div>
+  <div class="stage" data-stage="vip">
+    <button class="back" data-close>もどる</button>
+    <img src="img/blob-crown.png" alt="" width="180" height="152">
+    <h2 id="vip-name"></h2>
+    <p>お席をご用意しています</p>
+    <button class="primary" id="vip-go">席を見る</button>
+  </div>
+  <div class="stage" data-stage="result">
+    <div class="ticket">
+      <img id="result-img" src="img/star.png" alt="">
+      <h2 id="result-name"></h2>
+      <p class="seat-no" id="result-seat"></p>
+      <p id="result-where"></p>
+      <button class="primary" data-close>受付にもどる</button>
+    </div>
+    <div id="result-room"></div>
+  </div>
+</dialog>
+
+<dialog id="sheet" aria-labelledby="sheet-title">
+  <h2 id="sheet-title"></h2>
+  <p id="sheet-text"></p>
+  <div id="sheet-actions"></div>
+</dialog>
+
+<p id="toast" role="status" hidden></p>
+<script type="module" src="js/reception.js"></script>
+</body>
+</html>

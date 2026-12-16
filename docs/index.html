@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#aad4e5">
+<title>招待状</title>
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/invite.css">
+</head>
+<body class="invite">
+
+<section id="closed" hidden>
+  <img src="img/dog.png" alt="" width="270" height="126">
+  <h1 id="closed-title"></h1>
+  <p id="closed-text"></p>
+</section>
+
+<main id="card" hidden>
+  <section class="cover">
+    <img class="c1" src="img/girl-swing.png" alt="">
+    <img class="c2" src="img/cat-serve.png" alt="">
+    <img class="c3" src="img/balloon.png" alt="">
+    <img class="c4" src="img/bear.png" alt="">
+    <img class="c5" src="img/blob-crown.png" alt="">
+    <img class="c6" src="img/star-ball.png" alt="">
+    <div class="title">
+      <p class="to" id="to"></p>
+      <h1 id="title"></h1>
+      <p class="day" id="day"></p>
+      <p class="until" id="until"></p>
+    </div>
+  </section>
+
+  <section class="greeting" id="greeting">
+    <p id="message"></p>
+  </section>
+
+  <section class="info" id="info">
+    <h2>ご案内</h2>
+    <dl id="facts"></dl>
+    <a class="map" id="map" target="_blank" rel="noreferrer">地図を開く</a>
+  </section>
+
+  <section class="lottery" id="lottery">
+    <div id="pick" hidden>
+      <h2>お席のくじ引き</h2>
+      <p>ボールを 1 つ選んでください</p>
+      <div id="balls"></div>
+    </div>
+    <div id="vip" hidden>
+      <img src="img/blob-crown.png" alt="" width="180" height="152">
+      <h2>お席をご用意しています</h2>
+      <button class="primary" id="vip-go">席を見る</button>
+    </div>
+    <div id="early" hidden>
+      <img src="img/frog-sleep.png" alt="" width="140" height="144">
+      <h2>お席のくじ引き</h2>
+      <p id="early-text"></p>
+    </div>
+    <div id="seat" hidden>
+      <div class="ticket">
+        <img id="seat-img" alt="">
+        <h2 id="seat-name"></h2>
+        <p class="seat-no" id="seat-no"></p>
+        <p id="seat-where"></p>
+      </div>
+      <div id="seat-room"></div>
+      <p class="show">当日は、この画面を受付でお見せください</p>
+    </div>
+  </section>
+</main>
+
+<a id="myseat" href="#lottery" hidden>あなたの席　<b></b></a>
+
+<script type="module" src="js/invite.js"></script>
+</body>
+</html>

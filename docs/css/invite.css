@@ -1,0 +1,101 @@
+/* 招待状 — 縦に 1 枚ずつめくるように読む。空色の表紙 → 白い便箋 → くじはコートの青 */
+body.invite { background: var(--ice); }
+.invite main { max-width: 560px; margin: 0 auto; background: #fff; overflow: hidden; }
+
+/* 表紙：キャラクターが四方から集まってくる */
+.cover {
+  position: relative;
+  height: calc(100svh - 36px); /* 下に便箋の端をのぞかせて、続きがあると分かるようにする */
+  min-height: 560px;
+  max-height: 1000px;
+  background: var(--ice);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.cover img { position: absolute; height: auto; }
+.c1 { width: 37%; left: -5%; top: 4%; }
+.c2 { width: 31%; right: 5%; top: 3%; }
+.c3 { width: 29%; left: 3%; bottom: 25%; }
+.c4 { width: 35%; right: -4%; bottom: 21%; }
+.c5 { width: 38%; left: 4%; bottom: 2%; }
+.c6 { width: 40%; right: 3%; bottom: 4%; }
+.cover .title { position: relative; text-align: center; padding: 0 24px; margin-top: -14svh; display: grid; gap: 8px; color: var(--ink); }
+.cover .to { font-size: 1.15rem; font-weight: 700; }
+.cover h1 { font-size: clamp(1.8rem, 8.4vw, 2.7rem); line-height: 1.35; text-wrap: balance; white-space: pre-line; }
+.cover .day { font-size: 1.15rem; font-weight: 700; }
+.cover .until { font-size: .95rem; }
+
+.greeting { padding: 64px 20px 56px; }
+.greeting p { white-space: pre-line; text-align: center; line-height: 2.2; font-size: .95rem; text-wrap: pretty; }
+
+.info { padding: 8px 28px 64px; text-align: center; }
+.info h2 { font-size: 1.35rem; }
+.info dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  margin: 18px 0 0;
+  text-align: left;
+  border-top: var(--line);
+}
+.info dt, .info dd { margin: 0; padding: 12px 0; border-bottom: 1px solid var(--ice); }
+.info dt { color: var(--sub); padding-right: 24px; white-space: nowrap; }
+.info dd { font-weight: 700; overflow-wrap: anywhere; }
+.map {
+  display: inline-block;
+  margin-top: 22px;
+  padding: 11px 28px;
+  border: var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* くじ */
+.lottery { background: var(--ice); min-height: 100svh; display: grid; place-items: center; padding: 40px 16px 88px; text-align: center; }
+.lottery > div { width: 100%; }
+.lottery > div:not(#seat) { display: grid; justify-items: center; gap: 8px; }
+.lottery h2 { font-size: 1.7rem; }
+.lottery #balls { max-width: 360px; gap: 14px; margin-top: 20px; }
+.lottery .ball { width: 70px; }
+#vip-go { margin-top: 14px; }
+.invite .opening { pointer-events: none; }
+.invite .opening h2, .invite .opening p, .invite .opening .ball { opacity: 0; transition: opacity .3s; }
+.lottery .ticket { display: grid; grid-template-columns: none; justify-items: center; gap: 2px; }
+.lottery .ticket img { height: 96px; width: auto; }
+.lottery .ticket h2 { font-size: 1.35rem; }
+.lottery .seat-no { font-size: clamp(5rem, 26vw, 7rem); }
+#seat-where { font-size: 1.1rem; margin-bottom: 16px; }
+.show { margin-top: 18px; font-weight: 700; color: var(--ink); }
+
+#myseat {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  padding: 8px 24px;
+  border: var(--line);
+  border-radius: 999px;
+  background: var(--ball);
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+#myseat b { font-size: 1.5rem; line-height: 1.2; }
+
+#closed {
+  min-height: 100svh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+}
+#closed h1 { font-size: 1.5rem; }
+#closed p { max-width: 24em; }
