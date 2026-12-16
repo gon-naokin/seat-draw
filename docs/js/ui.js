@@ -4,7 +4,6 @@ import { TABLES, parseSeat, seatId } from './seating.js';
 
 export const $ = (sel) => document.querySelector(sel);
 export const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const CHEERS = ['star', 'bear', 'girl-run', 'balloon', 'dog', 'blob-crown'];
 
 export function el(tag, props = {}, ...children) {
@@ -73,34 +72,6 @@ export function fillBalls(box, count, onPick) {
     b.style.setProperty('--turn', `${Math.round(Math.random() * 360)}deg`);
     return b;
   }));
-}
-
-/** 選んだボールが画面の真ん中に飛んできて、揺れて、割れる */
-export async function openBall(ball, layer) {
-  if (calm.matches) return;
-  const r = ball.getBoundingClientRect();
-  const width = ball.offsetWidth; // 回転の影響を受けない大きさ
-  const cx = r.left + r.width / 2;
-  const cy = r.top + r.height / 2;
-  const fly = el('div', { className: 'flying' }, ballIcon());
-  Object.assign(fly.style, { left: `${cx - width / 2}px`, top: `${cy - width / 2}px`, width: `${width}px`, height: `${width}px` });
-  layer.append(fly);
-  ball.style.visibility = 'hidden';
-  const to = `translate(${innerWidth / 2 - cx}px, ${innerHeight / 2 - cy}px)`;
-  const size = 190 / width;
-  const pose = (turn, s = size) => `${to} scale(${s}) rotate(${turn}deg)`;
-  const anim = fly.animate([
-    { transform: 'translate(0px, 0px) scale(1) rotate(0deg)', offset: 0, easing: 'cubic-bezier(.2, .8, .3, 1)' },
-    { transform: pose(360), offset: 0.35 },
-    { transform: pose(345), offset: 0.48 },
-    { transform: pose(376), offset: 0.58 },
-    { transform: pose(340), offset: 0.68 },
-    { transform: pose(380), offset: 0.78 },
-    { transform: pose(360, size * 0.85), opacity: 1, offset: 0.88 },
-    { transform: pose(360, size * 1.5), opacity: 0, offset: 1 },
-  ], { duration: 1900, fill: 'forwards' });
-  await Promise.race([anim.finished.catch(() => {}), wait(2200)]);
-  fly.remove();
 }
 
 export function confetti(from, layer) {

@@ -3,7 +3,8 @@
 import { parseSeat, rowCount } from './seating.js';
 import * as S from './state.js';
 import { unseal } from './seal.js';
-import { $, calm, cheer, confetti, el, fillBalls, openBall, renderRoom } from './ui.js';
+import { $, calm, cheer, confetti, el, fillBalls, renderRoom } from './ui.js';
+import { serve } from './cheers.js';
 
 const STORE = 'seat-draw:v3';
 const OLD_STORE = 'seat-draw:v2'; // B テーブルが B1〜B14 だったころの記録。席は使わず、受付の鍵だけ引き継ぐ
@@ -167,8 +168,7 @@ async function pick(ball) {
   if (draw.classList.contains('opening')) return;
   draw.classList.add('opening');
   receive(); // 演出の途中で画面が閉じても結果が残るよう、先に保存する
-  await openBall(ball, draw);
-  showResult(true);
+  await serve(ball, { layer: draw, cover: () => showResult(true), target: () => $('#result-seat') });
 }
 
 function showResult(fresh) {

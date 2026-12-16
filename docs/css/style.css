@@ -263,10 +263,19 @@ dialog::backdrop { background: rgb(36 29 83 / .55); }
   transition: transform .15s;
 }
 .ball:hover { transform: rotate(var(--turn)) scale(1.08); }
-.ball svg, .flying svg { display: block; width: 100%; height: 100%; }
+.ball svg { display: block; width: 100%; height: 100%; }
 .opening .stage { pointer-events: none; }
 .opening .stage > :not(#balls), .opening .ball { opacity: 0; transition: opacity .3s; }
-.flying { position: fixed; z-index: 2; }
+
+/* ラケットで打つ場面 */
+.serve { position: fixed; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; }
+.serve .smash { position: absolute; z-index: 1; transform-origin: 112% 55%; }
+.serve .smash svg { display: block; width: 100%; overflow: visible; }
+.serve .flash { position: absolute; inset: 0; z-index: 4; background: #dbe84a; clip-path: circle(0); }
+.shot { position: absolute; z-index: 3; pointer-events: none; }
+.shot svg { display: block; width: 100%; }
+.spark { position: absolute; z-index: 0; width: min(92%, 380px); pointer-events: none; }
+.spark svg { display: block; width: 100%; }
 
 #draw[data-stage="result"] [data-stage="result"] {
   display: grid;

@@ -1,118 +1,244 @@
-// 乾杯の場面。四方からジョッキが集まって乾杯し、しぶきの中から席番号が現れる。
-// ジョッキは押すと減っていき、空になるとまた注がれる。
+// ラケットの場面。
+// serve … くじで選んだボールをラケットで打つ。ボールが画面いっぱいに飛んできて、その中から席番号が現れる。
+// setCheers … 席番号のまわりの 4 本のラケット。くじを引かずに席を見る人には、真ん中で「こつん」と合わせる乾杯から始める。
+//             ラケットを押すと、向かい側のラケットとラリーが続く。
 
-import { calm, el } from './ui.js';
+import { ballIcon, calm, el } from './ui.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const INK = '#241d53';
 
-// 置き場所（左右・上下の端からの割合）と、傾き、袖の色
+// 置き場所（左右・上下の端からの割合）と、傾き（どれも真ん中を向く）、フレームと袖の色
 const PLACES = [
-  { side: 'left', edge: 'top', y: 1, tilt: 8, sleeve: '#0088cd' },
-  { side: 'right', edge: 'top', y: 6, tilt: -6, sleeve: '#f09a7e' },
-  { side: 'left', edge: 'bottom', y: 5, tilt: -5, sleeve: '#f7f7f2' },
-  { side: 'right', edge: 'bottom', y: 0, tilt: 9, sleeve: '#332977' },
+  { side: 'left', edge: 'top', y: 4, tilt: 14, frame: '#dbe84a', sleeve: '#0088cd' },
+  { side: 'right', edge: 'top', y: 7, tilt: -17, frame: '#0088cd', sleeve: '#f09a7e' },
+  { side: 'left', edge: 'bottom', y: 7, tilt: -18, frame: '#f09a7e', sleeve: '#f7f7f2' },
+  { side: 'right', edge: 'bottom', y: 4, tilt: 15, frame: '#dbe84a', sleeve: '#332977' },
 ];
 
-// ジョッキを持つ手。腕は右へ伸びる（左側のものは左右を反転して使う）
-const mugSvg = (i, sleeve) => `<svg viewBox="0 0 230 172" aria-hidden="true">
-  <clipPath id="glass${i}"><path d="M27 42 L32 146 Q33 160 46 160 L94 160 Q107 160 108 146 L113 42 Z"/></clipPath>
+const lines = (from, to, step, draw) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => draw(from + i * step)).join(' ');
+
+// ラケットを持つ手。腕は右へ伸びる（左側のものは左右を反転して使う）。reach は袖の長さ
+const racketSvg = (i, { frame, sleeve }, reach = 244) => `<svg viewBox="0 0 230 172" aria-hidden="true">
+  <clipPath id="face${i}"><ellipse cx="60" cy="86" rx="50" ry="41"/></clipPath>
   <g stroke="${INK}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M152 74 Q186 82 240 84 L240 142 Q186 138 150 126 Z" fill="#fff"/>
-    <path d="M188 76 Q214 80 240 79 L240 147 Q212 145 186 138 Z" fill="${sleeve}"/>
-    <path d="M110 62 Q144 56 146 98 Q146 136 108 134" fill="none" stroke-width="22"/>
-    <path d="M110 62 Q144 56 146 98 Q146 136 108 134" fill="none" stroke="#fff" stroke-width="11"/>
-    <path d="M27 42 L32 146 Q33 160 46 160 L94 160 Q107 160 108 146 L113 42 Z" fill="#fff"/>
+    <path d="M172 66 Q200 70 216 70 L216 108 Q200 108 172 106 Z" fill="#fff"/>
+    <path d="M200 60 Q222 62 ${reach} 61 L${reach} 116 Q222 116 200 113 Z" fill="${sleeve}"/>
+    <ellipse cx="60" cy="86" rx="50" ry="41" fill="#fff"/>
   </g>
-  <g clip-path="url(#glass${i})"><g class="drink"><path d="M20 46 H120 V240 H20 Z" fill="#f6b93b"/></g></g>
-  <g fill="none" stroke="${INK}" stroke-linecap="round">
-    <path d="M51 78 L53 138 M70 78 V138 M89 78 L87 138" stroke-width="4" opacity=".55"/>
-    <path d="M27 42 L32 146 Q33 160 46 160 L94 160 Q107 160 108 146 L113 42" stroke-width="6" stroke-linejoin="round"/>
+  <path clip-path="url(#face${i})" d="${lines(18, 104, 12, (x) => `M${x} 40 V132`)} ${lines(50, 122, 12, (y) => `M4 ${y} H116`)}" fill="none" stroke="${INK}" stroke-width="2.6"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M101 60 Q116 79 134 82 M101 112 Q116 93 134 90" stroke="${INK}" stroke-width="17"/>
+    <ellipse class="head" cx="60" cy="86" rx="50" ry="41" stroke="${INK}" stroke-width="17"/>
+    <path d="M101 60 Q116 79 134 82 M101 112 Q116 93 134 90" stroke="${frame}" stroke-width="7"/>
+    <ellipse cx="60" cy="86" rx="50" ry="41" stroke="${frame}" stroke-width="7"/>
   </g>
-  <g class="drink foam"><path d="M22 52 Q8 44 18 31 Q20 16 38 19 Q48 4 66 13 Q82 2 94 15 Q114 11 118 29 Q131 38 119 50 Q110 60 99 52 Q96 70 83 68 Q73 67 73 54 Q58 64 47 53 Q33 62 22 52 Z" fill="#fff" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/></g>
-  <path d="M127 82 Q122 68 138 66 L154 66 Q174 70 176 98 Q175 128 154 132 L138 132 Q124 130 127 118 Q116 114 121 102 Q115 92 127 82 Z" fill="#fff" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>
-  <path d="M128 82 H146 M122 101 H146 M128 118 H146" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
+  <g stroke="${INK}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M126 77 H176 V95 H126 Z" fill="#332977"/>
+    <path d="M146 104 Q146 116 160 116 L176 114 Q188 111 187 96 L186 72 Q184 60 172 60 L160 61 Z" fill="#fff"/>
+    ${[139, 152, 165].map((x, k) => `<rect x="${x}" y="${64 - k}" width="15" height="${43 + k}" rx="7.5" fill="#fff"/>`).join('')}
+    <path d="M141 108 Q132 103 137 96 Q141 91 150 94 L166 99 Q173 103 169 110 Q164 116 154 113 Z" fill="#fff"/>
+  </g>
 </svg>`;
 
-/** ジョッキを 4 つ並べる。戻り値の play() で乾杯する */
+/** ラケットを 4 本並べる。戻り値の play() で乾杯する */
 export function setCheers(stage) {
-  const box = stage.querySelector('.mugs');
-  const mugs = PLACES.map((p, i) => {
-    const b = el('button', { type: 'button', className: `mug ${p.side}` });
-    b.setAttribute('aria-label', 'ジョッキ');
+  const rackets = PLACES.map((p, i) => {
+    const b = el('button', { type: 'button', className: `racket ${p.side}` });
+    b.setAttribute('aria-label', 'ラケット');
     b.style[p.edge] = `${p.y}%`;
     b.style.setProperty('--tilt', `${p.tilt}deg`);
     b.style.setProperty('--sway', `${3.4 + i * 0.45}s`);
-    b.innerHTML = mugSvg(i, p.sleeve);
-    let drunk = 0;
-    b.onclick = () => {
-      drunk = (drunk + 1) % 4;
-      b.style.setProperty('--drunk', drunk);
-      b.classList.toggle('refill', drunk === 0);
-      if (calm.matches) return;
-      b.firstElementChild.animate([
-        { transform: 'rotate(0deg)' }, { transform: `rotate(${p.side === 'left' ? -14 : 14}deg) translateY(-10px)`, offset: 0.4 }, { transform: 'rotate(0deg)' },
-      ], { duration: 520, easing: 'ease-in-out' });
-      if (drunk === 0) splash(b, stage, 10);
-    };
+    b.innerHTML = racketSvg(i, p);
+    b.onclick = () => rally(stage, rackets, i);
     return b;
   });
-  box.replaceChildren(...mugs);
-  return { play: () => play(stage, mugs) };
+  stage.querySelector('.rackets').replaceChildren(...rackets);
+  return { play: () => play(stage, rackets), arrive: () => arrive(stage, rackets) };
 }
 
-function splash(from, layer, count) {
-  const a = from.getBoundingClientRect();
-  const b = layer.getBoundingClientRect();
-  const x = a.left + a.width / 2 - b.left;
-  const y = a.top + a.height / 2 - b.top;
-  for (let i = 0; i < count; i++) {
-    const drop = el('i', { className: 'drop' });
-    const size = 8 + Math.random() * 14;
-    Object.assign(drop.style, { left: `${x}px`, top: `${y}px`, width: `${size}px`, height: `${size}px`, background: i % 3 ? '#fff' : '#f6b93b' });
-    layer.append(drop);
-    const angle = -Math.PI * Math.random();
-    const far = 60 + Math.random() * 130;
+/** 面の真ん中。stage の左上からの位置 */
+function faceOf(racket, stage) {
+  const a = racket.querySelector('.head').getBoundingClientRect();
+  const b = stage.getBoundingClientRect();
+  return { x: a.left + a.width / 2 - b.left, y: a.top + a.height / 2 - b.top };
+}
+
+function addBall(stage, { x, y }, size) {
+  const ball = el('i', { className: 'shot' }, ballIcon());
+  Object.assign(ball.style, { left: `${x - size / 2}px`, top: `${y - size / 2}px`, width: `${size}px`, height: `${size}px` });
+  stage.append(ball);
+  return ball;
+}
+
+function swing(i, racket) {
+  const turn = PLACES[i].side === 'left' ? -1 : 1;
+  racket.firstElementChild.animate([
+    { transform: 'rotate(0deg)' }, { transform: `rotate(${turn * 16}deg)`, offset: 0.3 }, { transform: `rotate(${turn * -15}deg)`, offset: 0.55 }, { transform: 'rotate(0deg)' },
+  ], { duration: 460, easing: 'ease-in-out' });
+}
+
+/** 押したラケットから打ち始め、左右で何回か打ち合って、最後は画面の上へ抜ける */
+async function rally(stage, rackets, first) {
+  if (calm.matches) return;
+  swing(first, rackets[first]);
+  if (stage.classList.contains('rally') || !stage.classList.contains('done')) return;
+  stage.classList.add('rally');
+  let at = first;
+  let from = faceOf(rackets[at], stage);
+  const ball = addBall(stage, from, 34);
+  const start = from;
+  const shift = (p, s = 1) => `translate(${p.x - start.x}px, ${p.y - start.y}px) scale(${s})`;
+  await wait(190);
+  for (let n = 0; n < 5; n++) {
+    const last = n === 4;
+    const next = PLACES.map((_, i) => i).filter((i) => PLACES[i].side !== PLACES[at].side)[Math.floor(Math.random() * 2)];
+    const to = last ? { x: stage.offsetWidth / 2 + (Math.random() - 0.5) * 160, y: -60 } : faceOf(rackets[next], stage);
+    const top = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - 50 };
+    if (!last) setTimeout(() => swing(next, rackets[next]), 290);
+    await ball.animate(last
+      ? [{ transform: shift(from), easing: 'ease-out' }, { transform: shift(to, 1.5) }]
+      : [{ transform: shift(from), easing: 'cubic-bezier(.3, .5, .6, 1)' }, { transform: shift(top, 1.25), easing: 'cubic-bezier(.4, 0, .7, .5)' }, { transform: shift(to) }],
+    { duration: 480, fill: 'forwards' }).finished.catch(() => {});
+    at = next;
+    from = to;
+  }
+  ball.remove();
+  stage.classList.remove('rally');
+}
+
+/** 当たった瞬間に広がる線 */
+function addSpark(stage, { x, y }) {
+  const spark = el('div', { className: 'spark' });
+  Object.assign(spark.style, { left: `${x}px`, top: `${y}px` });
+  spark.innerHTML = `<svg viewBox="-100 -100 200 200" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => `<path d="M0 -${i % 2 ? 66 : 58} V-${i % 2 ? 84 : 96}" transform="rotate(${i * 30})" stroke="${i % 2 ? '#fff' : INK}" stroke-width="6" stroke-linecap="round"/>`).join('')}</svg>`;
+  stage.append(spark);
+  spark.animate([{ transform: 'translate(-50%, -50%) scale(.5)', opacity: 1 }, { transform: 'translate(-50%, -50%) scale(1.25)', opacity: 1, offset: 0.6 }, { transform: 'translate(-50%, -50%) scale(1.4)', opacity: 0 }], { duration: 520, easing: 'ease-out', fill: 'forwards' });
+  setTimeout(() => spark.remove(), 600);
+}
+
+/** ボールが真ん中からはじけて飛び散る */
+function burst(stage) {
+  const c = { x: stage.offsetWidth / 2, y: stage.offsetHeight / 2 };
+  const COUNT = 12;
+  for (let i = 0; i < COUNT; i++) {
+    const ball = addBall(stage, c, 20 + Math.random() * 20);
+    const angle = -Math.PI * ((i + 0.5 + (Math.random() - 0.5) * 0.6) / COUNT);
+    const far = 110 + Math.random() * 120;
     const dx = Math.cos(angle) * far;
-    const dy = Math.sin(angle) * far;
-    drop.animate([
-      { transform: 'translate(-50%, -50%) scale(.4)', easing: 'cubic-bezier(.1, .7, .4, 1)' },
-      { transform: `translate(${dx}px, ${dy}px) scale(1)`, offset: 0.45, easing: 'ease-in' },
-      { transform: `translate(${dx * 1.25}px, ${dy + 240}px) scale(.8)`, opacity: 0 },
-    ], { duration: 1000 + Math.random() * 500, fill: 'forwards' });
-    setTimeout(() => drop.remove(), 1600);
+    const dy = Math.sin(angle) * far * 1.15;
+    ball.animate([
+      { transform: 'scale(.4) rotate(0deg)', easing: 'cubic-bezier(.1, .7, .4, 1)' },
+      { transform: `translate(${dx}px, ${dy}px) rotate(${dx * 2}deg)`, offset: 0.4, easing: 'cubic-bezier(.5, 0, .9, .6)' },
+      { transform: `translate(${dx * 1.6}px, ${stage.offsetHeight / 2 + 60}px) rotate(${dx * 4}deg)` },
+    ], { duration: 1300 + Math.random() * 500, fill: 'forwards' });
+    setTimeout(() => ball.remove(), 1900);
   }
 }
 
-async function play(stage, mugs) {
+async function play(stage, rackets) {
   stage.classList.remove('done');
   if (calm.matches) { stage.classList.add('done'); return; }
-  const s = stage.getBoundingClientRect();
   const DURATION = 2000;
-  mugs.forEach((m, i) => {
+  rackets.forEach((r, i) => {
     const { side, edge } = PLACES[i];
-    const left = side === 'left';
-    const r = { x: m.offsetLeft, y: m.offsetTop, w: m.offsetWidth, h: m.offsetHeight };
-    // 絵の中のジョッキの中心（腕を除く）を、真ん中の少し外側へ運ぶ
-    const cx = r.x + r.w * (left ? 1 - 70 / 230 : 70 / 230);
-    const cy = r.y + r.h * 0.55;
-    const dx = s.width / 2 + (left ? -44 : 44) - cx;
-    const dy = s.height / 2 + (edge === 'top' ? -52 : 52) - cy;
-    const out = left ? -r.w * 1.1 : r.w * 1.1;
-    const lean = left ? 10 : -10;
-    const back = left ? -34 : 34;
-    m.animate([
-      { transform: `translate(${out}px, 0) rotate(0deg)`, easing: 'cubic-bezier(.2, .8, .3, 1)' },
-      { transform: `translate(${dx + back}px, ${dy}px) rotate(${-lean}deg)`, offset: 0.34, easing: 'ease-in' },
-      { transform: `translate(${dx}px, ${dy}px) rotate(${lean}deg)`, offset: 0.44, easing: 'ease-out' },
-      { transform: `translate(${dx + back * 0.5}px, ${dy}px) rotate(${lean * 0.3}deg)`, offset: 0.54 },
-      { transform: `translate(${dx + back * 0.5}px, ${dy}px) rotate(${lean * 0.3}deg)`, offset: 0.64, easing: 'cubic-bezier(.4, 0, .2, 1)' },
+    const sign = side === 'left' ? -1 : 1;
+    const face = faceOf(r, stage);
+    // 面の中心を軸に回すと、どの傾きでも 4 つの面がちょうど真ん中で触れ合う
+    r.style.transformOrigin = `${face.x - r.offsetLeft}px ${face.y - r.offsetTop}px`;
+    const w = r.offsetWidth;
+    const dx = stage.offsetWidth / 2 + sign * w * 0.235 - face.x;
+    const dy = stage.offsetHeight / 2 + (edge === 'top' ? -1 : 1) * w * 0.185 - face.y;
+    const back = sign * 46;
+    r.animate([
+      { transform: `translate(${sign * w * 1.15}px, 0) rotate(0deg)`, easing: 'cubic-bezier(.2, .8, .3, 1)' },
+      { transform: `translate(${dx + back}px, ${dy}px) rotate(${sign * 12}deg)`, offset: 0.34, easing: 'ease-in' },
+      { transform: `translate(${dx}px, ${dy}px) rotate(${sign * -4}deg)`, offset: 0.44, easing: 'ease-out' },
+      { transform: `translate(${dx + back * 0.4}px, ${dy}px) rotate(${sign * 3}deg)`, offset: 0.54 },
+      { transform: `translate(${dx + back * 0.4}px, ${dy}px) rotate(${sign * 3}deg)`, offset: 0.64, easing: 'cubic-bezier(.4, 0, .2, 1)' },
       { transform: 'translate(0, 0) rotate(0deg)' },
     ], { duration: DURATION, fill: 'backwards' });
   });
   await wait(DURATION * 0.44);
-  splash(stage.querySelector('.center'), stage, 26);
+  addSpark(stage, { x: stage.offsetWidth / 2, y: stage.offsetHeight / 2 });
+  burst(stage);
   await wait(DURATION * 0.3);
   stage.classList.add('done');
-  await wait(700);
+}
+
+/** 打ったボールから席番号が出てくるとき。ラケットは左右から入ってきて、そのまま持ち場につく */
+async function arrive(stage, rackets) {
+  stage.classList.remove('done');
+  if (calm.matches) { stage.classList.add('done'); return; }
+  rackets.forEach((r, i) => {
+    const out = (PLACES[i].side === 'left' ? -1 : 1) * r.offsetWidth * 1.15;
+    r.animate([{ transform: `translate(${out}px, 0)` }, { transform: 'translate(0, 0)' }],
+      { duration: 700, delay: 250 + i * 90, easing: 'cubic-bezier(.2, .9, .3, 1.15)', fill: 'backwards' });
+  });
+  await wait(330); // 打ったボールの色が、真ん中に吸い込まれるころ
+  burst(stage);
+  stage.classList.add('done');
+}
+
+/**
+ * 選んだボールをトスして、ラケットで打つ。ボールは手前に飛んできて画面を覆う。
+ * 覆っている間に cover() で画面を切り替え、覆いは target() の場所へ縮んで消える。
+ */
+export async function serve(ball, { layer, cover, target }) {
+  if (calm.matches) { cover(); return; }
+  const W = innerWidth;
+  const H = innerHeight;
+  const SIZE = 92;
+  const MS = 1560;
+  const r = ball.getBoundingClientRect();
+  const from = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  const hit = { x: W / 2, y: H * 0.46 };
+
+  const scene = el('div', { className: 'serve' });
+  const shot = addBall(scene, from, SIZE);
+  const racket = el('div', { className: 'smash' });
+  const w = Math.min(W * 0.92, 460);
+  // 面の中心が、打つ場所に来るように置く。腕は画面の右端まで伸ばす
+  Object.assign(racket.style, { width: `${w}px`, left: `${hit.x - (w * 60) / 230}px`, top: `${hit.y - (w * 86) / 230}px` });
+  racket.innerHTML = racketSvg('serve', { frame: '#0088cd', sleeve: '#f09a7e' }, 1400);
+  const flash = el('div', { className: 'flash' });
+  scene.append(racket, flash);
+  layer.append(scene);
+  ball.style.visibility = 'hidden';
+
+  const at = (x, y, scale, turn) => ({ transform: `translate(${x - from.x}px, ${y - from.y}px) scale(${scale}) rotate(${turn}deg)` });
+  const full = Math.hypot(W, H) / 2 + 40;
+  const circle = (size, x, y) => ({ clipPath: `circle(${size}px at ${x}px ${y}px)` });
+  shot.animate([
+    { ...at(from.x, from.y, ball.offsetWidth / SIZE, 0), easing: 'cubic-bezier(.3, .7, .4, 1)' },
+    { ...at(hit.x, hit.y + 90, 1, 300), offset: 0.32, easing: 'cubic-bezier(.2, .6, .5, 1)' },
+    { ...at(hit.x, hit.y - 110, 1, 420), offset: 0.54, easing: 'cubic-bezier(.5, 0, .9, .6)' },
+    { ...at(hit.x, hit.y, 1, 460), offset: 0.67 },
+    { ...at(hit.x, hit.y, 0.92, 460), offset: 0.72, easing: 'cubic-bezier(.6, 0, 1, .7)' },
+    { ...at(W / 2, H / 2, 8, 560) },
+  ], { duration: MS, fill: 'forwards' });
+  racket.animate([
+    { transform: `translate(${W}px, 60px) rotate(30deg)` },
+    { transform: `translate(${W}px, 60px) rotate(30deg)`, offset: 0.14, easing: 'cubic-bezier(.2, .8, .3, 1)' },
+    { transform: 'translate(70px, 0) rotate(34deg)', offset: 0.46, easing: 'ease-in-out' },
+    { transform: 'translate(84px, 0) rotate(42deg)', offset: 0.57, easing: 'cubic-bezier(.6, 0, .9, .5)' },
+    { transform: 'translate(0, 0) rotate(0deg)', offset: 0.67 },
+    { transform: 'translate(0, 0) rotate(-2deg)', offset: 0.72, easing: 'cubic-bezier(.2, .5, .4, 1)' },
+    { transform: 'translate(-30px, 30px) rotate(-34deg)', offset: 0.88 },
+    { transform: 'translate(-30px, 30px) rotate(-38deg)' },
+  ], { duration: MS, fill: 'forwards' });
+  const grow = flash.animate([
+    { ...circle(0, hit.x, hit.y) }, { ...circle(0, hit.x, hit.y), offset: 0.78, easing: 'cubic-bezier(.6, 0, 1, .8)' }, circle(full, W / 2, H / 2),
+  ], { duration: MS, fill: 'forwards' });
+  setTimeout(() => addSpark(scene, hit), MS * 0.67);
+  await Promise.race([grow.finished.catch(() => {}), wait(MS + 300)]);
+
+  shot.remove();
+  racket.remove();
+  cover();
+  const t = target().getBoundingClientRect();
+  const shrink = flash.animate([circle(full, W / 2, H / 2), circle(0, t.left + t.width / 2, t.top + t.height / 2)],
+    { duration: 520, easing: 'cubic-bezier(.5, 0, .3, 1)', fill: 'forwards' });
+  await Promise.race([shrink.finished.catch(() => {}), wait(800)]);
+  scene.remove();
 }

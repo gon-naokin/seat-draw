@@ -3,8 +3,8 @@
 import { parseSeat } from './seating.js';
 import { call, describeSeat } from './state.js';
 import { idOf, unseal } from './seal.js';
-import { $, calm, cheer, el, fillBalls, openBall } from './ui.js';
-import { setCheers } from './cheers.js';
+import { $, calm, cheer, el, fillBalls } from './ui.js';
+import { serve, setCheers } from './cheers.js';
 import { setSeatMap } from './seatmap.js';
 
 const BALLS = 12;
@@ -94,16 +94,15 @@ async function pick(ball) {
   if (box.classList.contains('opening')) return;
   box.classList.add('opening');
   setDrawn();
-  await openBall(ball, document.body);
-  box.classList.remove('opening');
-  reveal();
+  await serve(ball, { layer: document.body, cover: reveal, target: () => $('#seat-no') });
 }
 
 function reveal() {
+  $('#lottery').classList.remove('opening');
   $('#pick').hidden = true;
   $('#seat').hidden = false;
-  showSeat();
-  $('#lottery').scrollIntoView({ block: 'start' });
+  $('#lottery').scrollIntoView({ block: 'start', behavior: 'instant' });
+  showSeat(true);
 }
 
 /** 画面に入ってきたときに 1 回だけ呼ぶ */
@@ -125,7 +124,8 @@ function fadeIn() {
 }
 
 let seatShown = false;
-function showSeat() {
+/** served は、くじを引いた直後かどうか */
+function showSeat(served = false) {
   if (seatShown) return;
   seatShown = true;
   const { me, rows } = invite;
@@ -135,7 +135,7 @@ function showSeat() {
   $('#seat-where').textContent = where(me.seat);
 
   const cheers = setCheers($('#cheers'));
-  whenSeen($('#cheers'), 0.5, cheers.play);
+  if (served) cheers.arrive(); else whenSeen($('#cheers'), 0.5, cheers.play);
 
   const map = setSeatMap($('#seat-map'), { rows, seat: me.seat, name: me.name, img: cheer() });
   const tip = (seat) => { $('#seat-tip').textContent = `${seat}${seat === me.seat ? '　あなたの席' : ''}\n${where(seat)}`; };
