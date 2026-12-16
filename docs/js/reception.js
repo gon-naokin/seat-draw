@@ -5,7 +5,8 @@ import * as S from './state.js';
 import { unseal } from './seal.js';
 import { $, calm, cheer, confetti, el, fillBalls, openBall, renderRoom } from './ui.js';
 
-const STORE = 'seat-draw:v2';
+const STORE = 'seat-draw:v3';
+const OLD_STORE = 'seat-draw:v2'; // B テーブルが B1〜B14 だったころの記録。席は使わず、受付の鍵だけ引き継ぐ
 
 let state = load(); // { token, rev, people }
 let moving = null;  // 席を移している人の id
@@ -14,8 +15,8 @@ let idle = 0;
 
 // ---- 保存 ----
 
-function load() {
-  try { return JSON.parse(localStorage.getItem(STORE)); } catch { return null; }
+function load(key = STORE) {
+  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
 }
 function save() {
   try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { toast('この端末に保存できません。画面を閉じないでください'); }
@@ -47,6 +48,9 @@ function groups() {
   return [...map].sort(([, a], [, b]) => companies().indexOf(a[0].company) - companies().indexOf(b[0].company));
 }
 
+/** 当日の追加で選べる所属。役職で呼ぶ人だけの組は出さない */
+const joinable = () => groups().filter(([, members]) => !members.every(S.isTitled));
+
 // ---- 描画 ----
 
 function render() {
@@ -64,11 +68,11 @@ function render() {
   $('#room').classList.toggle('picking', !!moving);
   renderBreakdown();
   $('#moving').hidden = !moving;
-  if (moving) $('#moving p').textContent = `${S.find(people, moving).name}さんの移動先を押してください`;
+  if (moving) $('#moving p').textContent = `${S.call(S.find(people, moving), 'さん')}の移動先を押してください`;
 
   const select = $('#add-group');
   const chosen = select.value;
-  select.replaceChildren(...groups().map(([label], i) => el('option', { value: String(i), textContent: label })));
+  select.replaceChildren(...joinable().map(([label], i) => el('option', { value: String(i), textContent: label })));
   if (chosen) select.value = chosen;
 }
 
@@ -94,7 +98,7 @@ function drawRoom(box, { all = false, me = null, onSeat = null } = {}) {
   const { people } = state;
   const shown = people.filter((p) => p.seat && (all || p.vip || p.arrivedAt));
   renderRoom(box, {
-    people: shown.map((p) => ({ seat: p.seat, name: p.name, dept: p.dept, tint: tintOf(p), waiting: !p.arrivedAt })),
+    people: shown.map((p) => ({ seat: p.seat, name: p.name, dept: S.isTitled(p) ? '' : p.dept, tint: tintOf(p), waiting: !p.arrivedAt })),
     rows: rowCount(people),
     me: me && S.find(people, me).seat,
     onSeat,
@@ -144,11 +148,11 @@ function startDraw(id) {
   const p = S.find(state.people, id);
   if (p.arrivedAt) { showResult(false); return; }
   if (p.vip) {
-    $('#vip-name').textContent = `${p.name}さん`;
+    $('#vip-name').textContent = S.call(p, 'さん');
     stage('vip');
     return;
   }
-  $('#draw-name').textContent = `${p.name}さん`;
+  $('#draw-name').textContent = S.call(p, 'さん');
   $('#has-invite').hidden = !p.seat; // 当日の追加で来た人には招待状がない
   fillBalls($('#balls'), S.ballsLeft(state.people), pick);
   stage('pick');
@@ -169,7 +173,7 @@ async function pick(ball) {
 
 function showResult(fresh) {
   const p = S.find(state.people, current);
-  $('#result-name').textContent = `${p.name}さん`;
+  $('#result-name').textContent = S.call(p, 'さん');
   $('#result-seat').textContent = p.seat;
   $('#result-where').textContent = `${parseSeat(p.seat).table}テーブル　${S.describeSeat(p.seat)}`;
   $('#result-img').src = cheer();
@@ -206,7 +210,7 @@ function openSheet(id) {
   if (p.absent) actions.push(['出席に戻す', () => { S.setAbsent(people, id, false); commit(); }]);
   else if (!p.arrivedAt) actions.push(['欠席にする', () => { S.setAbsent(people, id, true); commit(); }]);
   const status = p.absent ? '欠席' : `${p.arrivedAt ? '受付済み' : 'まだ来ていません'}${p.seat ? `　${p.seat}` : ''}`;
-  sheet(`${p.name}さん`, `${p.company} ${p.dept}${p.vip ? '（VIP）' : ''}　${status}`, actions);
+  sheet(S.call(p, 'さん'), `${S.groupText(p)}${p.vip ? '（VIP）' : ''}　${status}`, actions);
 }
 
 function startMove(id) {
@@ -235,7 +239,7 @@ $('#add-form').onsubmit = (e) => {
   e.preventDefault();
   const name = $('#add-name').value.trim();
   if (!name) return;
-  const [, [{ company, dept }]] = groups()[Number($('#add-group').value)];
+  const [, [{ company, dept }]] = joinable()[Number($('#add-group').value)];
   S.addPerson(state.people, { company, dept, name });
   $('#add-name').value = '';
   commit();
@@ -259,7 +263,7 @@ $('#reset').onclick = () => sheet(
 $('#forget').onclick = () => sheet(
   'この端末から名簿を消す',
   '名簿と受付の記録が、この端末からすべて消えます。もう一度使うには、受付用の QR コードが必要です。',
-  [['すべて消す', () => { localStorage.removeItem(STORE); location.reload(); }, 'danger']],
+  [['すべて消す', () => { localStorage.removeItem(STORE); localStorage.removeItem(OLD_STORE); location.reload(); }, 'danger']],
 );
 // ---- はじまり ----
 
@@ -296,7 +300,7 @@ async function fetchRoster(token) {
 
 async function start() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-  const token = location.hash.slice(1) || state?.token;
+  const token = location.hash.slice(1) || state?.token || load(OLD_STORE)?.token;
   // 受付が始まっていれば、招待状が作り直されていても途中経過を優先する
   if (state && state.token === token && S.arrived(state.people).length) { enter(); return; }
   const latest = token ? await fetchRoster(token) : null;

@@ -1,10 +1,13 @@
 // 幹事が書く 2 つのファイル（members.local.txt と event.local.txt）を読む。
 
+import { BASE_SEATS } from '../docs/js/seating.js';
+
 const VIP = /[(（]\s*VIP\s*([AB]\s*\d{1,2})?\s*[)）]/i;
 
 /**
  * 「会社　所属　名前」を 1 行 1 人で書いた文字列を読む。区切りは空白・タブ・カンマ。
  * (VIP) が付いていれば固定席の人。(VIP A7) のように席を指定することもできる。
+ * 「甲社　会長　山田会長」のように、名前の最後に所属と同じ役職を付けると、「様」や「さん」を付けずに表示する。
  */
 export function parseRoster(text) {
   const people = [];
@@ -22,7 +25,7 @@ export function parseRoster(text) {
   keys.filter((k, i) => keys.indexOf(k) !== i).forEach((k) => errors.push(`同じ人が 2 回あります：${k}`));
   const wishes = people.map((p) => p.wish).filter(Boolean);
   wishes.filter((w, i) => wishes.indexOf(w) !== i).forEach((w) => errors.push(`VIP の席が重なっています：${w}`));
-  wishes.filter((w) => !(Number(w.slice(1)) >= 1 && Number(w.slice(1)) <= 14)).forEach((w) => errors.push(`その席はありません：${w}（A1〜A14、B1〜B14）`));
+  wishes.filter((w) => !BASE_SEATS.includes(w)).forEach((w) => errors.push(`その席はありません：${w}（A1〜A14、B15〜B28）`));
   return { people, errors };
 }
 

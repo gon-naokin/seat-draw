@@ -10,6 +10,13 @@ export function createPeople(list) {
   }));
 }
 
+/** 「山田会長」のように、名前に役職（所属の欄と同じ言葉）が付いている人 */
+export const isTitled = (p) => p.name.endsWith(p.dept);
+/** 呼び方。役職で呼ぶ人には「様」「さん」を付けない */
+export const call = (p, honorific) => (isTitled(p) ? p.name : p.name + honorific);
+/** 会社と所属。役職が名前に入っている人は会社だけ */
+export const groupText = (p) => (isTitled(p) ? p.company : `${p.company} ${p.dept}`);
+
 export const find = (people, id) => people.find((p) => p.id === id);
 export const at = (people, seat) => people.find((p) => p.seat === seat);
 export const expected = (people) => people.filter((p) => !p.absent);
@@ -93,7 +100,7 @@ export function breakdown(people) {
 
 /** 貼り付け用の座席表 */
 export function seatListText(people) {
-  const full = (p) => `${p.name}（${p.company} ${p.dept}）`;
+  const full = (p) => `${p.name}（${groupText(p)}）`;
   const lines = [];
   for (const t of ['A', 'B']) {
     lines.push(`【${t}テーブル】`);

@@ -1,7 +1,8 @@
 // 席割りの計算。画面には触らない。
 //
-// 席は「A1」〜「A14」「B1」〜「B14」のように、テーブル名＋番号で表す。
-// 1 と 2 が奥の向かい合わせで、奇数が左側、偶数が右側。人数が増えたら手前に 15, 16… と足す。
+// 席は「A1」〜「A14」「B15」〜「B28」のように、テーブル名＋通し番号で表す（同じ数字の席はない）。
+// 奥から手前へ 2 つずつ進み、奇数が左側、偶数が右側。人数が増えたら手前に A29, A30, B31, B32… と足す。
+// 計算に使う no は「そのテーブルの中で何番目か」（1 と 2 が奥の向かい合わせ）。席の名前との変換は seatId と parseSeat だけで行う。
 //
 // くじは「引いた時点」で決まる。引くたびに、まだ来ていない人も含めた全員の席割りを
 // 条件を満たす形でランダムに作り直し、引いた人の席だけを確定する。
@@ -10,8 +11,30 @@
 export const TABLES = ['A', 'B'];
 export const BASE_ROWS = 7; // 片側の席数
 
-export const seatId = (table, no) => `${table}${no}`;
-export const parseSeat = (id) => ({ table: id[0], no: Number(id.slice(1)) });
+const PER_TABLE = BASE_ROWS * 2;
+const FIXED = PER_TABLE * TABLES.length;
+
+/** テーブルと、その中で何番目か → 席の名前 */
+export function seatId(table, no) {
+  const t = TABLES.indexOf(table);
+  if (no <= PER_TABLE) return `${table}${t * PER_TABLE + no}`;
+  const extra = no - PER_TABLE - 1; // 手前に足した席。1 列ごとに A の左右、B の左右の順で番号を振る
+  return `${table}${FIXED + Math.floor(extra / 2) * 4 + t * 2 + (extra % 2) + 1}`;
+}
+
+/** 席の名前 → テーブル（table）、その中で何番目か（no）、席に書く番号（label） */
+export function parseSeat(id) {
+  const table = id[0];
+  const label = id.slice(1);
+  const n = Number(label);
+  const extra = n - FIXED - 1;
+  const no = extra < 0 ? n - TABLES.indexOf(table) * PER_TABLE : PER_TABLE + Math.floor(extra / 4) * 2 + (extra % 2) + 1;
+  return { table, no, label };
+}
+
+/** 最初からある席の名前を奥から順に */
+export const BASE_SEATS = TABLES.flatMap((t) => Array.from({ length: PER_TABLE }, (_, i) => seatId(t, i + 1)));
+
 export const rowOf = (no) => Math.floor((no - 1) / 2);
 export const sideOf = (no) => (no - 1) % 2; // 0 = 左、1 = 右
 
@@ -210,7 +233,7 @@ export function placeVips(people) {
   const out = new Map();
   for (const [t, list] of [['A', best.a], ['B', best.b]]) {
     const first = diagonal[t].map(([row, side]) => row * 2 + side + 1);
-    const rest = Array.from({ length: BASE_ROWS * 2 }, (_, i) => i + 1).filter((no) => !first.includes(no))
+    const rest = Array.from({ length: PER_TABLE }, (_, i) => i + 1).filter((no) => !first.includes(no))
       .sort((x, y) => Math.abs(rowOf(x) - 3) - Math.abs(rowOf(y) - 3) || x - y);
     const nos = [...first, ...rest];
     [...list].sort((p, q) => depts.indexOf(p.dept) - depts.indexOf(q.dept)).forEach((p, i) => out.set(p.id, seatId(t, nos[i])));

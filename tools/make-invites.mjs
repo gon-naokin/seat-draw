@@ -12,6 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { drawSeat, placeVips, planSeats, rowCount } from '../docs/js/seating.js';
 import { idOf, newToken, seal } from '../docs/js/seal.js';
+import { groupText } from '../docs/js/state.js';
 import { keyOf, parseEvent, parseRoster } from './source.mjs';
 import { sheetHtml } from './sheet.mjs';
 
@@ -91,7 +92,7 @@ async function main() {
   await writeFile(path.join(src, 'invites.local.html'), sheetHtml({
     event,
     reception: receptionUrl(base, plan.reception),
-    people: plan.people.map((p) => ({ vip: p.vip, name: p.name, group: `${p.company} ${p.dept}`, url: inviteUrl(base, p.token) })),
+    people: plan.people.map((p) => ({ vip: p.vip, name: p.name, dept: p.dept, group: groupText(p), url: inviteUrl(base, p.token) })),
   }));
 
   console.log(`招待状を ${plan.people.length} 人分作りました（うち VIP ${plan.people.filter((p) => p.vip).length} 人）。`);

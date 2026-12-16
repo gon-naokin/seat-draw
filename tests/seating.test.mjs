@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closeness, parseSeat, planSeats } from '../docs/js/seating.js';
+import { BASE_SEATS, closeness, parseSeat, planSeats, seatId } from '../docs/js/seating.js';
 import * as S from '../docs/js/state.js';
 import { idOf, newToken, seal, unseal } from '../docs/js/seal.js';
 import { makePlan, sealAll } from '../tools/make-invites.mjs';
@@ -43,7 +43,27 @@ test('名簿を読む：全角空白、VIP、席の指定、読めない行', ()
   ]);
   assert.equal(errors.length, 1);
   assert.match(errors[0], /^4 行目/);
-  assert.equal(parseRoster('甲　乙(VIP A7)　丙\n甲　乙(VIP A7)　丁\n甲　乙(VIP B20)　戊\n甲　乙　丙').errors.length, 3);
+  assert.equal(parseRoster('甲　乙(VIP A7)　丙\n甲　乙(VIP A7)　丁\n甲　乙(VIP B14)　戊\n甲　乙　丙').errors.length, 3);
+});
+
+test('席は通し番号：A1〜A14 と B15〜B28。手前に足した席も番号が重ならない', () => {
+  assert.deepEqual([BASE_SEATS.length, BASE_SEATS[0], BASE_SEATS[13], BASE_SEATS[14], BASE_SEATS[27]], [28, 'A1', 'A14', 'B15', 'B28']);
+  const numbers = [];
+  for (const t of ['A', 'B']) {
+    for (let no = 1; no <= 20; no++) {
+      const seat = parseSeat(seatId(t, no));
+      assert.deepEqual([seat.table, seat.no], [t, no]);
+      numbers.push(Number(seat.label));
+    }
+  }
+  assert.deepEqual(numbers.sort((a, b) => a - b), Array.from({ length: 40 }, (_, i) => i + 1));
+  assert.equal(S.describeSeat('B18'), '奥から 2 列目の右側');
+});
+
+test('役職で呼ぶ人には「様」「さん」も所属も付けない', () => {
+  const [chair, member] = parseRoster('甲社　会長(VIP A3)　山田会長\n甲社　総務　佐藤').people;
+  assert.deepEqual([S.call(chair, ' 様'), S.groupText(chair)], ['山田会長', '甲社']);
+  assert.deepEqual([S.call(member, ' 様'), S.groupText(member)], ['佐藤 様', '甲社 総務']);
 });
 
 test('会の内容を読む：空欄は載らず、ご挨拶は複数行、読めない日付は止める', () => {
@@ -76,7 +96,7 @@ test('招待状の席：VIP は 2 人ずつ分かれ、会社・所属の人数�
       assert.equal(count(vips, t, () => true), 2);
       assert.equal(count(vips, t, (p) => p.dept === '総務'), 1);
     }
-    assert.deepEqual(vips.map((p) => p.seat).sort(), ['A12', 'A3', 'B11', 'B4']);
+    assert.deepEqual(vips.map((p) => p.seat).sort(), ['A12', 'A3', 'B18', 'B25']);
     for (const c of ['甲社', '乙社']) for (const d of ['総務', 'テニス']) assert.ok(gap(people, (p) => p.company === c && p.dept === d) <= 1, `${c}${d} seed ${seed}`);
     assert.ok(gap(people, () => true) <= 1);
     for (const key of [(p) => p.dept === '総務', (p) => p.company === '乙社']) {

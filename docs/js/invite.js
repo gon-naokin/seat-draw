@@ -1,7 +1,7 @@
 // 招待状。リンクの # より後ろにある鍵で自分の招待状だけを開き、くじを引くと席が出る。
 
 import { parseSeat } from './seating.js';
-import { describeSeat } from './state.js';
+import { call, describeSeat } from './state.js';
 import { idOf, unseal } from './seal.js';
 import { $, calm, cheer, el, fillBalls, openBall } from './ui.js';
 import { setCheers } from './cheers.js';
@@ -33,7 +33,7 @@ function daysUntil(iso) {
 function showCard() {
   const { event, me } = invite;
   document.title = `${event.title}　招待状`;
-  $('#to').textContent = `${me.name} 様`;
+  $('#to').textContent = call(me, ' 様');
   $('#title').textContent = (event.titleLines ?? [event.title]).join('\n');
   if (event.date) {
     $('#day').textContent = dayText(event.date);
@@ -129,7 +129,7 @@ function showSeat() {
   if (seatShown) return;
   seatShown = true;
   const { me, rows } = invite;
-  $('#seat-name').textContent = `${me.name} 様のお席`;
+  $('#seat-name').textContent = `${call(me, ' 様')}のお席`;
   $('#seat-no').textContent = me.seat;
   const where = (seat) => `${parseSeat(seat).table}テーブル　${describeSeat(seat)}`;
   $('#seat-where').textContent = where(me.seat);

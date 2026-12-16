@@ -1,6 +1,6 @@
 // 招待状と受付の両方で使う部品：座席表、くじのボール、紙ふぶき
 
-import { TABLES, seatId } from './seating.js';
+import { TABLES, parseSeat, seatId } from './seating.js';
 
 export const $ = (sel) => document.querySelector(sel);
 export const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -36,7 +36,7 @@ export function renderRoom(box, { people, rows, me = null, onSeat = null, legend
       const id = seatId(t, no);
       const p = people.find((x) => x.seat === id);
       cloth.append(el('i', { className: p && !p.waiting ? '' : 'napkin' }));
-      const b = el(onSeat ? 'button' : 'div', { className: 'seat' }, p ? p.name : String(no), p && el('small', { textContent: p.dept }));
+      const b = el(onSeat ? 'button' : 'div', { className: 'seat' }, p ? p.name : parseSeat(id).label, p?.dept && el('small', { textContent: p.dept }));
       if (p) {
         b.classList.add('taken');
         b.classList.toggle('waiting', !!p.waiting);

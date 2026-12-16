@@ -1,13 +1,14 @@
 // 幹事用の QR 一覧（invites.local.html）。印刷して切り分けるか、案内文をコピーして送る。
 
+import { call } from '../docs/js/state.js';
 import { qrSvg } from './qr.mjs';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 export function sheetHtml({ event, reception, people }) {
-  const message = (p) => `${p.name}さん\n「${event.title}」の招待状です。${p.vip ? '当日のお席もご覧いただけます。' : '当日、お席のくじを引けます。'}\n${p.url}`;
+  const message = (p) => `${call(p, 'さん')}\n「${event.title}」の招待状です。${p.vip ? '当日のお席もご覧いただけます。' : '当日、お席のくじを引けます。'}\n${p.url}`;
   const card = (p) => `<article>
-  <h2>${esc(p.name)} 様</h2>
+  <h2>${esc(call(p, ' 様'))}</h2>
   ${qrSvg(p.url)}
   <p>${esc(event.title)}<br>読み取ると招待状が開きます</p>
   <div class="tools"><small>${esc(p.group)}</small><button data-text="${esc(message(p))}">案内文をコピー</button><a href="${esc(p.url)}" target="_blank" rel="noreferrer">開く</a></div>

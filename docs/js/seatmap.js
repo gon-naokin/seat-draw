@@ -42,7 +42,7 @@ function seatSvg(id, mine) {
   const t = x - dir * (CHAIR - 16); // テーブルの上の皿
   return `<g class="chair${mine ? ' mine' : ''}" data-seat="${id}">
     <path d="${roughRect(x - 18, y - 21, 36, 42, 11, j)}" fill="${mine ? '#dbe84a' : '#fff'}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
-    <text x="${x}" y="${y + 5}" text-anchor="middle">${parseSeat(id).no}</text>
+    <text x="${x}" y="${y + 5}" text-anchor="middle">${parseSeat(id).label}</text>
     <circle cx="${t.toFixed(1)}" cy="${y + 4}" r="9" fill="#fff" stroke="${INK}" stroke-width="2"/>
     <circle cx="${t.toFixed(1)}" cy="${y + 4}" r="4.5" fill="none" stroke="#aad4e5" stroke-width="1.6"/>
     <g transform="translate(${(t + dir * 1).toFixed(1)} ${y - 17})"><rect x="-4.5" y="0" width="9" height="10" rx="1.5" fill="#f6b93b" stroke="${INK}" stroke-width="1.8"/><path d="M-5.5 1 Q-4 -3.5 0 -2.5 Q4 -4 5.5 1 Z" fill="#fff" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/></g>
@@ -65,7 +65,7 @@ export function setSeatMap(root, { rows, seat, name, img }) {
   const j = wobble(4242);
   const cloth = (t) => `<path d="${roughRect(CX[t] - 30, TOP - 6, 60, rows * PITCH + 12, 8, j)}" fill="#fff" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
     <text class="table-name" x="${CX[t]}" y="${TOP - 18}" text-anchor="middle">${t}テーブル</text>`;
-  const tag = Math.max(44, name.length * 14 + 14); // 名前の札はテーブルの上に置く（隣の席番号を隠さない）
+  const tag = Math.max(44, name.length * 14 + 10); // 名前の札はテーブルの上に置く（隣の席番号を隠さない）
   const tagX = CX[me.table];
 
   root.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="座席表。席は ${seat}、${describeSeat(seat)}">
