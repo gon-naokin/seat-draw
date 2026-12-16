@@ -4,7 +4,7 @@ import { TABLES, parseSeat, seatId } from './seating.js';
 
 export const $ = (sel) => document.querySelector(sel);
 export const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const CHEERS = ['star', 'bear', 'girl-run', 'balloon', 'dog', 'blob-crown'];
+export const FRIENDS = ['star', 'bear', 'girl-run', 'balloon', 'dog', 'blob-crown'].map((n) => `img/${n}.png`);
 
 export function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -21,7 +21,7 @@ export function ballIcon() {
   return t.content.firstChild;
 }
 
-export const cheer = () => `img/${CHEERS[Math.floor(Math.random() * CHEERS.length)]}.png`;
+export const cheer = () => FRIENDS[Math.floor(Math.random() * FRIENDS.length)];
 
 /**
  * 座席表を描く。

@@ -62,6 +62,14 @@ body.invite { background: var(--ice); }
 .invite .opening { pointer-events: none; }
 .invite .opening h2, .invite .opening .wave, .invite .opening p, .invite .opening .ball { opacity: 0; transition: opacity .3s; }
 
+/* くじを待つ間 */
+#countdown { display: flex; justify-content: center; align-items: baseline; gap: 4px; margin-top: 10px; color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+#countdown b { font-size: clamp(1.9rem, 10.8vw, 3.2rem); line-height: 1.05; min-width: 1.15em; text-align: right; }
+#countdown span { margin-right: 4px; white-space: nowrap; }
+#countdown.last b { animation: pop .45s cubic-bezier(.2, 1.5, .4, 1); min-width: 0; font-size: 5rem; }
+#early-text { font-weight: 700; color: var(--ink); margin-bottom: 12px; }
+#waiting { width: 100%; max-width: 480px; }
+
 /* 手描きの波線と、読み進めると浮かぶ動き */
 .wave { display: block; width: 132px; height: 12px; margin: 6px auto 0; overflow: visible; }
 .wave path { fill: none; stroke: var(--blue); stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 1; }
@@ -114,12 +122,14 @@ body.invite { background: var(--ice); }
 .map-box .table-name { font-size: 17px; fill: #fff; }
 .map-box .end { font-size: 13px; fill: #fff; }
 .map-box .chair { cursor: pointer; transform-box: fill-box; }
+.map-box .chair > path { transition: fill .25s; }
+.map-box .chair.on > path { fill: var(--ball); }
 .map-box .arrived { opacity: 0; }
 .map-box.here .arrived { opacity: 1; transition: opacity .3s; }
 .map-box .walker { cursor: pointer; }
 .map-box .ring { transform-box: fill-box; transform-origin: center; animation: ring 1.5s ease-out infinite; }
 @keyframes ring { from { transform: scale(.7); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
-#seat-tip { margin: 12px 0 8px; font-weight: 700; color: var(--ink); white-space: pre-line; line-height: 1.6; }
+.tip { margin: 12px 0 8px; font-weight: 700; color: var(--ink); white-space: pre-line; line-height: 1.6; }
 .show { margin: 26px 16px 0; font-weight: 700; color: var(--ink); }
 
 @media (prefers-reduced-motion: reduce) {

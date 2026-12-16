@@ -3,15 +3,17 @@
 import { parseSeat } from './seating.js';
 import { call, describeSeat } from './state.js';
 import { idOf, unseal } from './seal.js';
-import { $, calm, cheer, el, fillBalls } from './ui.js';
+import { $, FRIENDS, calm, cheer, el, fillBalls } from './ui.js';
 import { serve, setCheers } from './cheers.js';
-import { setSeatMap } from './seatmap.js';
+import { setSeatMap, setWaitingRoom } from './seatmap.js';
 
 const BALLS = 12;
 const token = location.hash.slice(1);
 let store = null; // この招待状でくじを引いたかどうかの記録先
 let invite = null;
 let opening = 0;  // くじが開く時刻を待つタイマー
+let ticking = 0;  // カウントダウンの表示
+let waiting = null; // 待っている間の座席表
 
 const drawn = () => { try { return localStorage.getItem(store) === '1'; } catch { return false; } };
 const setDrawn = () => { try { localStorage.setItem(store, '1'); } catch { /* 覚えられなくても、もう一度引けば同じ席が出る */ } };
@@ -65,14 +67,50 @@ function showCard() {
   fadeIn();
 }
 
+/** くじが開くまでの残り時間。1 日以上あれば分まで。最後の 10 秒は数字だけを大きく出す */
+function countdown(until) {
+  const show = () => {
+    const s = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+    const last = s <= 10;
+    const parts = [[Math.floor(s / 86400), '日'], [Math.floor(s / 3600) % 24, '時間'], [Math.floor(s / 60) % 60, '分'], [s % 60, '秒']];
+    const from = last ? 3 : parts.findIndex(([n], i) => n > 0 || i === 3);
+    $('#countdown').classList.toggle('last', last);
+    $('#countdown').replaceChildren(...(last ? [] : [el('span', { textContent: 'あと' })]),
+      ...parts.slice(from, from ? 4 : 3).flatMap(([n, unit]) => [el('b', { textContent: n }), ...(last ? [] : [el('span', { textContent: unit })])]));
+  };
+  show();
+  ticking = setInterval(show, 1000);
+}
+
+/** まだ引けない間の画面 */
+function showWaiting(text, until = null) {
+  $('#early-text').textContent = text;
+  $('#countdown').hidden = !until;
+  if (until) countdown(until);
+  if (waiting) return;
+  $('#waiting-tip').textContent = 'あなたのお席は、このどこか。\n席を押すと、キャラクターが座りに行きます';
+  waiting = setWaitingRoom($('#waiting'), {
+    rows: invite.rows,
+    imgs: FRIENDS.slice(0, 5),
+    onTap: (seat) => { $('#waiting-tip').textContent = `${seat}\n${whereIs(seat)}`; },
+  });
+}
+
+/** 席の場所をことばで */
+const whereIs = (seat) => `${parseSeat(seat).table}テーブル　${describeSeat(seat)}`;
+
 function showLottery() {
   const { event, me } = invite;
-  const part = (id) => ['pick', 'early', 'seat'].forEach((k) => { $(`#${k}`).hidden = k !== id; });
+  const part = (id) => {
+    ['pick', 'early', 'seat'].forEach((k) => { $(`#${k}`).hidden = k !== id; });
+    if (id !== 'early') { waiting?.stop(); waiting = null; }
+  };
+  clearInterval(ticking);
   if (me.vip || drawn()) { part('seat'); showSeat(); return; } // VIP は席が決まっているので、くじは出さない
 
   clearTimeout(opening);
   if (event.drawFrom === 'doors') { // 日付か受付の時刻がまだ決まっていない
-    $('#early-text').textContent = '当日の受付から引けます';
+    showWaiting('当日の受付から引けます');
     part('early');
     return;
   }
@@ -80,7 +118,7 @@ function showLottery() {
   if (wait > 0) {
     const from = new Intl.DateTimeFormat('ja-JP', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Tokyo' })
       .format(new Date(event.drawFrom));
-    $('#early-text').textContent = `${from} から引けます`;
+    showWaiting(`${from} から引けます`, Date.parse(event.drawFrom));
     part('early');
     opening = setTimeout(refresh, Math.min(wait + 500, 2 ** 31 - 1));
     return;
@@ -131,14 +169,13 @@ function showSeat(served = false) {
   const { me, rows } = invite;
   $('#seat-name').textContent = `${call(me, ' 様')}のお席`;
   $('#seat-no').textContent = me.seat;
-  const where = (seat) => `${parseSeat(seat).table}テーブル　${describeSeat(seat)}`;
-  $('#seat-where').textContent = where(me.seat);
+  $('#seat-where').textContent = whereIs(me.seat);
 
   const cheers = setCheers($('#cheers'));
   if (served) cheers.arrive(); else whenSeen($('#cheers'), 0.5, cheers.play);
 
   const map = setSeatMap($('#seat-map'), { rows, seat: me.seat, name: me.name, img: cheer() });
-  const tip = (seat) => { $('#seat-tip').textContent = `${seat}${seat === me.seat ? '　あなたの席' : ''}\n${where(seat)}`; };
+  const tip = (seat) => { $('#seat-tip').textContent = `${seat}${seat === me.seat ? '　あなたの席' : ''}\n${whereIs(seat)}`; };
   const label = (zoomed) => { $('#seat-zoom').textContent = zoomed ? '全体を見る' : '席のまわりを見る'; };
   tip(me.seat);
   map.onTap(tip);

@@ -1,5 +1,7 @@
-// 招待状の座席の絵。キャラクターが手前から席まで歩いていき、着いたら部屋全体が見える。
-// 席を押すと場所をことばで出し、ボタンで「自分の席のまわり」と「全体」を切り替える。
+// 招待状の座席の絵。
+// setSeatMap … 自分の席。キャラクターが手前から席まで歩いていき、着いたら部屋全体が見える。
+//              席を押すと場所をことばで出し、ボタンで「自分の席のまわり」と「全体」を切り替える。
+// setWaitingRoom … くじを待つ間の部屋。キャラクターが気ままに席を移り、席を押すと座りに来る。自分の席は分からない。
 
 import { TABLES, parseSeat, rowOf, seatId, sideOf } from './seating.js';
 import { describeSeat } from './state.js';
@@ -49,30 +51,43 @@ function seatSvg(id, mine) {
   </g>`;
 }
 
+const AISLES = [17, W / 2, W - 17]; // 通路の位置（左の壁ぎわ、真ん中、右の壁ぎわ）
+const heightOf = (rows) => TOP + rows * PITCH + 62;
+const baseOf = (H) => H - 38; // 手前の通路
+
+/** 床、テーブル、椅子。mine は目立たせる席 */
+function roomSvg(rows, H, j, mine = null) {
+  const table = (t) => `<path d="${roughRect(CX[t] - 30, TOP - 6, 60, rows * PITCH + 12, 8, j)}" fill="#fff" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+    <text class="table-name" x="${CX[t]}" y="${TOP - 18}" text-anchor="middle">${t}テーブル</text>
+    ${Array.from({ length: rows * 2 }, (_, i) => seatId(t, i + 1)).map((id) => seatSvg(id, id === mine)).join('')}`;
+  return `<path d="${roughRect(9, 9, W - 18, H - 18, 10, j)}" fill="none" stroke="#fff" stroke-width="2.5" opacity=".9"/>
+    <text class="end" x="${W / 2}" y="30" text-anchor="middle">奥</text>
+    <text class="end" x="${W / 2}" y="${H - 17}" text-anchor="middle">手前</text>
+    ${TABLES.map(table).join('')}`;
+}
+
+const HOP = [{ transform: 'translateY(0)' }, { transform: 'translateY(-9px)', offset: 0.35 }, { transform: 'translateY(0)', offset: 0.7 }, { transform: 'translateY(-3px)', offset: 0.85 }, { transform: 'translateY(0)' }];
+const hopUp = (node) => { if (!calm.matches) node.animate(HOP, { duration: 480, easing: 'ease-out' }); };
+
 /** 手前の真ん中から、通路を通って席までの道 */
 function route(id, H) {
   const { x, y, dir, table } = place(id);
-  const aisle = dir * (table === 'A' ? 1 : -1) > 0 ? W / 2 : table === 'A' ? 17 : W - 17;
-  const base = H - 38;
+  const aisle = dir * (table === 'A' ? 1 : -1) > 0 ? AISLES[1] : table === 'A' ? AISLES[0] : AISLES[2];
+  const base = baseOf(H);
   return aisle === W / 2
     ? `M${W / 2} ${base} L${aisle} ${y + 14} Q${aisle} ${y} ${x} ${y}`
     : `M${W / 2} ${base} L${aisle + (aisle < W / 2 ? 14 : -14)} ${base} Q${aisle} ${base} ${aisle} ${base - 14} L${aisle} ${y + 12} Q${aisle} ${y} ${x} ${y}`;
 }
 
 export function setSeatMap(root, { rows, seat, name, img }) {
-  const H = TOP + rows * PITCH + 62;
+  const H = heightOf(rows);
   const me = place(seat);
   const j = wobble(4242);
-  const cloth = (t) => `<path d="${roughRect(CX[t] - 30, TOP - 6, 60, rows * PITCH + 12, 8, j)}" fill="#fff" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
-    <text class="table-name" x="${CX[t]}" y="${TOP - 18}" text-anchor="middle">${t}テーブル</text>`;
   const tag = Math.max(44, name.length * 14 + 10); // 名前の札はテーブルの上に置く（隣の席番号を隠さない）
   const tagX = CX[me.table];
 
   root.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="座席表。席は ${seat}、${describeSeat(seat)}">
-    <path d="${roughRect(9, 9, W - 18, H - 18, 10, j)}" fill="none" stroke="#fff" stroke-width="2.5" opacity=".9"/>
-    <text class="end" x="${W / 2}" y="30" text-anchor="middle">奥</text>
-    <text class="end" x="${W / 2}" y="${H - 17}" text-anchor="middle">手前</text>
-    ${TABLES.map((t) => cloth(t) + Array.from({ length: rows * 2 }, (_, i) => seatSvg(seatId(t, i + 1), seatId(t, i + 1) === seat)).join('')).join('')}
+    ${roomSvg(rows, H, j, seat)}
     <path class="steps" d="${route(seat, H)}" fill="none" stroke="#dbe84a" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 11"/>
     <g class="arrived">
       <circle class="ring" cx="${me.x}" cy="${me.y}" r="30" fill="none" stroke="#dbe84a" stroke-width="5"/>
@@ -168,12 +183,97 @@ export function setSeatMap(root, { rows, seat, name, img }) {
         const chair = e.target.closest('.chair');
         const id = e.target.closest('.walker, .tag') ? seat : chair?.dataset.seat;
         if (!id) return;
-        const hop = id === seat && root.classList.contains('here') ? walker.firstElementChild : chair;
-        if (!calm.matches) {
-          hop.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-9px)', offset: 0.35 }, { transform: 'translateY(0)', offset: 0.7 }, { transform: 'translateY(-3px)', offset: 0.85 }, { transform: 'translateY(0)' }], { duration: 480, easing: 'ease-out' });
-        }
+        hopUp(id === seat && root.classList.contains('here') ? walker.firstElementChild : chair);
         callback(id);
       });
     },
   };
+}
+
+export function setWaitingRoom(root, { rows, imgs, onTap }) {
+  const H = heightOf(rows);
+  const base = baseOf(H);
+  root.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="座席表">
+    ${roomSvg(rows, H, wobble(4242))}
+    ${imgs.map((src) => `<g class="walker"><image href="${src}" x="-24" y="-30" width="48" height="48"/></g>`).join('')}
+  </svg>`;
+  const svg = root.firstElementChild;
+  const chairs = new Map([...svg.querySelectorAll('.chair')].map((c) => [c.dataset.seat, c]));
+  const random = (list) => list[Math.floor(Math.random() * list.length)];
+  const free = () => [...chairs.keys()].filter((id) => !guests.some((g) => g.seat === id));
+
+  /** いまいる所から席までの道（通路だけを通る） */
+  const pathTo = (from, id) => {
+    const to = place(id);
+    const near = (x) => AISLES.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a));
+    const [a, b] = [near(from.x), near(to.x)];
+    const onBase = Math.abs(from.y - base) < 1;
+    const points = onBase ? [from, { x: b, y: base }, { x: b, y: to.y }, to]
+      : a === b ? [from, { x: a, y: from.y }, { x: a, y: to.y }, to]
+        : [from, { x: a, y: from.y }, { x: a, y: base }, { x: b, y: base }, { x: b, y: to.y }, to];
+    const legs = points.slice(1).map((p, i) => ({ from: points[i], to: p, length: Math.hypot(p.x - points[i].x, p.y - points[i].y) }));
+    return { legs, length: legs.reduce((s, l) => s + l.length, 0) };
+  };
+  const draw = (g, hop = 0) => g.node.setAttribute('transform', `translate(${g.x.toFixed(1)} ${(g.y - hop).toFixed(1)})`);
+  const sit = (g, ms) => {
+    Object.assign(g, place(g.seat), { path: null, rest: ms });
+    draw(g);
+    chairs.get(g.seat).classList.add('on');
+  };
+  const go = (g, id, speed) => {
+    chairs.get(g.seat).classList.remove('on');
+    Object.assign(g, { seat: id, path: pathTo(g, id), done: 0, speed });
+    if (calm.matches) sit(g, 0);
+  };
+  const step = (g, ms) => {
+    if (!g.path) {
+      g.rest -= ms;
+      if (g.rest <= 0) go(g, random(free()), 70 + Math.random() * 40);
+      return;
+    }
+    g.done += (g.speed * ms) / 1000;
+    if (g.done >= g.path.length) { sit(g, g.speed > 150 ? 6000 : 1500 + Math.random() * 3500); return; }
+    let left = g.done;
+    const leg = g.path.legs.find((l) => { if (left <= l.length) return true; left -= l.length; return false; });
+    const t = leg.length ? left / leg.length : 1;
+    g.x = leg.from.x + (leg.to.x - leg.from.x) * t;
+    g.y = leg.from.y + (leg.to.y - leg.from.y) * t;
+    draw(g, Math.abs(Math.sin(g.done / 8)) * 6);
+  };
+
+  const guests = [];
+  svg.querySelectorAll('.walker').forEach((node, i) => {
+    const g = { node, seat: random(free()) };
+    guests.push(g);
+    sit(g, 600 + i * 900);
+  });
+
+  svg.addEventListener('click', (e) => {
+    const walker = e.target.closest('.walker');
+    if (walker) { hopUp(walker.firstElementChild); return; }
+    const id = e.target.closest('.chair')?.dataset.seat;
+    if (!id) return;
+    onTap(id);
+    const there = guests.find((g) => g.seat === id);
+    if (there) { if (!there.path) hopUp(there.node.firstElementChild); else there.speed = 260; return; }
+    hopUp(chairs.get(id));
+    // いちばん近くにいるキャラクターが急いで座りに来る
+    go(guests.reduce((a, b) => (pathTo(b, id).length < pathTo(a, id).length ? b : a)), id, 260);
+  });
+
+  // 見えている間だけ動かす
+  let frame = 0;
+  let last = 0;
+  const tick = (now) => {
+    const ms = Math.min(now - last, 50);
+    last = now;
+    for (const g of guests) step(g, ms);
+    frame = requestAnimationFrame(tick);
+  };
+  const seen = new IntersectionObserver(([e]) => {
+    cancelAnimationFrame(frame);
+    if (e.isIntersecting && !calm.matches) { last = performance.now(); frame = requestAnimationFrame(tick); }
+  });
+  seen.observe(svg);
+  return { stop() { seen.disconnect(); cancelAnimationFrame(frame); root.replaceChildren(); } };
 }
