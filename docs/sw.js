@@ -3,7 +3,7 @@
 const CACHE = 'seat-draw';
 const FILES = [
   './', 'reception.html', 'css/style.css', 'css/invite.css',
-  ...['invite', 'reception', 'ui', 'seal', 'seating', 'state'].map((n) => `js/${n}.js`),
+  ...['invite', 'cheers', 'seatmap', 'reception', 'ui', 'seal', 'seating', 'state'].map((n) => `js/${n}.js`),
   'data/invites.json', 'data/reception.json', 'img/ball.svg',
   ...['icon', 'cat-serve', 'star-ball', 'star', 'bear', 'girl-run', 'girl-swing', 'blob-crown', 'balloon', 'dog', 'frog-sleep'].map((n) => `img/${n}.png`),
 ];

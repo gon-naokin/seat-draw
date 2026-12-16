@@ -253,7 +253,8 @@ $('#copy').onclick = async () => {
 $('#reset').onclick = () => sheet(
   '受付を最初からやり直す',
   `受付済みの ${S.arrived(state.people).length} 人を、まだ来ていない状態に戻します。出欠と招待状の席は残ります。`,
-  [['やり直す', () => { S.resetDraw(state.people); commit(); }, 'danger']],
+  // 読み直すと、招待状が作り直されていた場合に新しい席が入る
+  [['やり直す', () => { S.resetDraw(state.people); save(); location.reload(); }, 'danger']],
 );
 $('#forget').onclick = () => sheet(
   'この端末から名簿を消す',

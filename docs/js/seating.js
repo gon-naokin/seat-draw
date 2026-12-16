@@ -178,7 +178,10 @@ export function drawSeat(people, id, rng = Math.random) {
   return planSeats(people, rng).get(id);
 }
 
-/** VIP の初期位置。テーブルに分散させ、中央の向かい合わせから順に置く（あとで画面から動かせる） */
+/**
+ * VIP の初期位置。テーブルに分散させ、奥から 2 列目と手前から 2 列目に、対角になるように置く。
+ * A と B は左右を逆にする（人数の少ないテーブルで空く右手前の席が、VIP の隣に来ないように）。
+ */
 export function placeVips(people) {
   const vips = people.filter((p) => p.vip);
   if (!vips.length) return new Map();
@@ -199,11 +202,18 @@ export function placeVips(people) {
   };
   if (vips.length <= 12) search(1, [vips[0]]);
   else best = { a: vips.slice(0, half), b: vips.slice(half) };
-  const mid = Math.floor(BASE_ROWS / 2);
-  const rows = Array.from({ length: BASE_ROWS }, (_, i) => i).sort((x, y) => Math.abs(x - mid) - Math.abs(y - mid) || x - y);
-  const nos = rows.flatMap((r) => [r * 2 + 1, r * 2 + 2]);
+  const far = 1; // 奥から 2 列目
+  const near = BASE_ROWS - 2; // 手前から 2 列目
+  const diagonal = { A: [[far, 0], [near, 1]], B: [[far, 1], [near, 0]] };
+  // どちらのテーブルも、名簿で先に出てくる所属の人を奥にする
+  const depts = [...new Set(vips.map((p) => p.dept))];
   const out = new Map();
-  best.a.forEach((p, i) => out.set(p.id, seatId('A', nos[i])));
-  best.b.forEach((p, i) => out.set(p.id, seatId('B', nos[i])));
+  for (const [t, list] of [['A', best.a], ['B', best.b]]) {
+    const first = diagonal[t].map(([row, side]) => row * 2 + side + 1);
+    const rest = Array.from({ length: BASE_ROWS * 2 }, (_, i) => i + 1).filter((no) => !first.includes(no))
+      .sort((x, y) => Math.abs(rowOf(x) - 3) - Math.abs(rowOf(y) - 3) || x - y);
+    const nos = [...first, ...rest];
+    [...list].sort((p, q) => depts.indexOf(p.dept) - depts.indexOf(q.dept)).forEach((p, i) => out.set(p.id, seatId(t, nos[i])));
+  }
   return out;
 }

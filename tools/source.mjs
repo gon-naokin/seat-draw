@@ -30,8 +30,9 @@ export const keyOf = (p) => `${p.company} ${p.dept} ${p.name}`;
 
 const FIELDS = {
   会の名前: 'title', 日付: 'date', 受付: 'doors', 開始: 'start', 終了: 'end', 会場: 'venue', 住所: 'address', 地図: 'map',
-  会費: 'fee', 連絡先: 'contact', くじを引ける日時: 'drawFrom', ご挨拶: 'message',
+  会費: 'fee', 連絡先: 'contact', くじを引ける日時: 'drawFrom', ご挨拶: 'message', くじの案内: 'drawNote',
 };
+const MULTILINE = ['message', 'drawNote'];
 
 function isoDate(value) {
   const m = value.match(/^(\d{4})\s*[-/年.]\s*(\d{1,2})\s*[-/月.]\s*(\d{1,2})\s*日?/);
@@ -41,7 +42,7 @@ function isoDate(value) {
   return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(iso) ? iso : null;
 }
 
-/** 「項目：値」の形。ご挨拶は最後に置き、何行でも書ける。# で始まる行は読まない */
+/** 「項目：値」の形。ご挨拶とくじの案内は、何行でも書ける。# で始まる行は読まない */
 export function parseEvent(text) {
   const event = {};
   const errors = [];
@@ -52,13 +53,13 @@ export function parseEvent(text) {
     if (m && FIELDS[m[1]]) {
       field = FIELDS[m[1]];
       event[field] = m[2].trim();
-    } else if (field === 'message') {
-      event.message += `\n${raw.trim()}`;
+    } else if (MULTILINE.includes(field)) {
+      event[field] += `\n${raw.trim()}`;
     } else if (raw.trim()) {
       errors.push(`読めない行があります：${raw.trim()}`);
     }
   }
-  if (event.message) event.message = event.message.trim();
+  for (const k of MULTILINE) if (event[k]) event[k] = event[k].trim();
   if (!event.title) errors.push('「会の名前」が空です。');
   else { // 長い名前は「｜」で表紙の改行位置を指定できる
     const lines = event.title.split(/\s*[｜|]\s*/).filter(Boolean);

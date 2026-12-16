@@ -3,7 +3,9 @@
 import { parseSeat } from './seating.js';
 import { describeSeat } from './state.js';
 import { idOf, unseal } from './seal.js';
-import { $, calm, cheer, confetti, el, fillBalls, openBall, renderRoom } from './ui.js';
+import { $, calm, cheer, el, fillBalls, openBall } from './ui.js';
+import { setCheers } from './cheers.js';
+import { setSeatMap } from './seatmap.js';
 
 const BALLS = 12;
 const token = location.hash.slice(1);
@@ -39,7 +41,8 @@ function showCard() {
     $('#until').textContent = n > 0 ? `あと ${n} 日` : n === 0 ? '本日です' : '';
   }
   $('#message').textContent = event.message ?? '';
-  $('#greeting').hidden = !event.message;
+  $('#draw-note').textContent = event.drawNote ?? '';
+  $('#greeting').hidden = !(event.message || event.drawNote);
 
   const facts = [
     ['日付', event.date && dayText(event.date)],
@@ -59,12 +62,13 @@ function showCard() {
 
   $('#card').hidden = false;
   showLottery();
+  fadeIn();
 }
 
 function showLottery() {
   const { event, me } = invite;
-  const part = (id) => ['pick', 'vip', 'early', 'seat'].forEach((k) => { $(`#${k}`).hidden = k !== id; });
-  if (drawn()) { part('seat'); showSeat(); return; }
+  const part = (id) => ['pick', 'early', 'seat'].forEach((k) => { $(`#${k}`).hidden = k !== id; });
+  if (me.vip || drawn()) { part('seat'); showSeat(); return; } // VIP は席が決まっているので、くじは出さない
 
   clearTimeout(opening);
   if (event.drawFrom === 'doors') { // 日付か受付の時刻がまだ決まっていない
@@ -81,7 +85,6 @@ function showLottery() {
     opening = setTimeout(refresh, Math.min(wait + 500, 2 ** 31 - 1));
     return;
   }
-  if (me.vip) { part('vip'); return; }
   fillBalls($('#balls'), BALLS, pick);
   part('pick');
 }
@@ -97,31 +100,66 @@ async function pick(ball) {
 }
 
 function reveal() {
-  $('#pick').hidden = $('#vip').hidden = true;
+  $('#pick').hidden = true;
   $('#seat').hidden = false;
   showSeat();
   $('#lottery').scrollIntoView({ block: 'start' });
-  confetti($('#seat-no'), document.body);
 }
 
+/** 画面に入ってきたときに 1 回だけ呼ぶ */
+function whenSeen(node, threshold, run) {
+  const io = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    io.disconnect();
+    run();
+  }, { threshold });
+  io.observe(node);
+}
+
+/** 読み進めると、次の段落や線が浮かび上がる */
+function fadeIn() {
+  document.querySelectorAll('.greeting p, .info h2, .info dl, .info .map, .wave').forEach((node) => {
+    node.classList.add('rise');
+    whenSeen(node, 0.15, () => node.classList.add('seen'));
+  });
+}
+
+let seatShown = false;
 function showSeat() {
+  if (seatShown) return;
+  seatShown = true;
   const { me, rows } = invite;
-  $('#seat-img').src = cheer();
   $('#seat-name').textContent = `${me.name} 様のお席`;
   $('#seat-no').textContent = me.seat;
-  $('#seat-where').textContent = `${parseSeat(me.seat).table}テーブル　${describeSeat(me.seat)}`;
-  renderRoom($('#seat-room'), { people: [{ ...me, tint: 0 }], rows, me: me.seat });
+  const where = (seat) => `${parseSeat(seat).table}テーブル　${describeSeat(seat)}`;
+  $('#seat-where').textContent = where(me.seat);
+
+  const cheers = setCheers($('#cheers'));
+  whenSeen($('#cheers'), 0.5, cheers.play);
+
+  const map = setSeatMap($('#seat-map'), { rows, seat: me.seat, name: me.name, img: cheer() });
+  const tip = (seat) => { $('#seat-tip').textContent = `${seat}${seat === me.seat ? '　あなたの席' : ''}\n${where(seat)}`; };
+  const label = (zoomed) => { $('#seat-zoom').textContent = zoomed ? '全体を見る' : '席のまわりを見る'; };
+  tip(me.seat);
+  map.onTap(tip);
+  $('#seat-zoom').onclick = () => label(map.toggle());
+  whenSeen($('#seat-map'), 0.45, map.play);
+
   $('#myseat b').textContent = me.seat;
   // 席の画面が見えていないときだけ、下に「あなたの席」を出す
   new IntersectionObserver(([e]) => { $('#myseat').hidden = e.isIntersecting; }).observe($('#seat'));
 }
 
-$('#vip-go').onclick = () => { setDrawn(); reveal(); };
 // # は招待状の鍵に使っているので、リンクで書き換えずにスクロールだけする
 $('#myseat').onclick = (e) => {
   e.preventDefault();
   $('#lottery').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' });
 };
+// 表紙のキャラクターは、押すと跳ねる
+document.querySelectorAll('.cover img').forEach((img) => img.addEventListener('click', () => {
+  if (calm.matches) return;
+  img.animate([{ translate: '0 0' }, { translate: '0 -26px', rotate: '-8deg', offset: 0.3 }, { translate: '0 0', rotate: '6deg', offset: 0.6 }, { translate: '0 -8px', offset: 0.8 }, { translate: '0 0' }], { duration: 650, easing: 'ease-out' });
+}));
 addEventListener('hashchange', () => location.reload());
 
 /** 自分の招待状を読む。届かなければ undefined、この鍵の招待状がなければ null */
@@ -139,7 +177,7 @@ async function fetchInvite() {
 
 /** 開いたままにしていた招待状を、くじを引く前に最新にする（直前の欠席で席が変わることがある） */
 async function refresh() {
-  if (!invite || drawn() || $('#lottery').classList.contains('opening')) return;
+  if (!invite || invite.me.vip || drawn() || $('#lottery').classList.contains('opening')) return;
   const latest = await fetchInvite();
   if (drawn() || $('#lottery').classList.contains('opening')) return; // 読んでいる間に引いた
   if (latest) invite = latest;

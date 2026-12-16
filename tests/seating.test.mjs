@@ -76,6 +76,7 @@ test('招待状の席：VIP は 2 人ずつ分かれ、会社・所属の人数�
       assert.equal(count(vips, t, () => true), 2);
       assert.equal(count(vips, t, (p) => p.dept === '総務'), 1);
     }
+    assert.deepEqual(vips.map((p) => p.seat).sort(), ['A12', 'A3', 'B11', 'B4']);
     for (const c of ['甲社', '乙社']) for (const d of ['総務', 'テニス']) assert.ok(gap(people, (p) => p.company === c && p.dept === d) <= 1, `${c}${d} seed ${seed}`);
     assert.ok(gap(people, () => true) <= 1);
     for (const key of [(p) => p.dept === '総務', (p) => p.company === '乙社']) {
@@ -120,11 +121,12 @@ test('VIP の席を指定すると、そこにいた人だけが別の席に移�
 
 test('招待状は本人のリンクでだけ開け、公開ファイルに名前が残らない', async () => {
   const p = plan(1);
-  const { invites, reception } = await sealAll(p, { title: '懇親会' });
+  const { invites, reception } = await sealAll(p, { title: '懇親会', drawFrom: 'doors', drawNote: 'くじ引きです' });
   assert.equal(Object.keys(invites).length, 27);
   for (const person of p.people) {
     const mine = await unseal(person.token, invites[await idOf(person.token)]);
     assert.deepEqual([mine.me.name, mine.me.seat, mine.rows, mine.event.title], [person.name, person.seat, 7, '懇親会']);
+    assert.deepEqual([mine.event.drawFrom, mine.event.drawNote], person.vip ? [undefined, undefined] : ['doors', 'くじ引きです']);
   }
   const [a, b] = p.people;
   assert.equal(await unseal(a.token, invites[await idOf(b.token)]), null);

@@ -52,9 +52,10 @@ export function makePlan(roster, previous = null, { redraw = false, rng = fairRa
 export async function sealAll({ people, reception }, event) {
   const rows = rowCount(people);
   const invites = {};
+  const { drawFrom, drawNote, ...eventForVip } = event; // VIP の招待状には、くじのことを載せない
   for (const p of people) {
     const { name, company, dept, vip, seat } = p;
-    invites[await idOf(p.token)] = await seal(p.token, { event, rows, me: { name, company, dept, vip, seat } });
+    invites[await idOf(p.token)] = await seal(p.token, { event: vip ? eventForVip : event, rows, me: { name, company, dept, vip, seat } });
   }
   // 並び順から名簿の順番が分からないように、番号順にする
   const sorted = Object.fromEntries(Object.entries(invites).sort(([a], [b]) => (a < b ? -1 : 1)));
@@ -90,7 +91,7 @@ async function main() {
   await writeFile(path.join(src, 'invites.local.html'), sheetHtml({
     event,
     reception: receptionUrl(base, plan.reception),
-    people: plan.people.map((p) => ({ name: p.name, group: `${p.company} ${p.dept}`, url: inviteUrl(base, p.token) })),
+    people: plan.people.map((p) => ({ vip: p.vip, name: p.name, group: `${p.company} ${p.dept}`, url: inviteUrl(base, p.token) })),
   }));
 
   console.log(`招待状を ${plan.people.length} 人分作りました（うち VIP ${plan.people.filter((p) => p.vip).length} 人）。`);
