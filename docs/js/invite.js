@@ -174,7 +174,7 @@ function showSeat(served = false) {
   const cheers = setCheers($('#cheers'));
   if (served) cheers.arrive(); else whenSeen($('#cheers'), 0.5, cheers.play);
 
-  const map = setSeatMap($('#seat-map'), { rows, seat: me.seat, name: me.name, img: cheer() });
+  const map = setSeatMap($('#seat-map'), { rows, seat: me.seat, name: call(me, 'さん'), img: cheer() });
   const tip = (seat) => { $('#seat-tip').textContent = `${seat}${seat === me.seat ? '　あなたの席' : ''}\n${whereIs(seat)}`; };
   const label = (zoomed) => { $('#seat-zoom').textContent = zoomed ? '全体を見る' : '席のまわりを見る'; };
   tip(me.seat);

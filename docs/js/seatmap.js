@@ -83,7 +83,9 @@ export function setSeatMap(root, { rows, seat, name, img }) {
   const H = heightOf(rows);
   const me = place(seat);
   const j = wobble(4242);
-  const tag = Math.max(44, name.length * 14 + 10); // 名前の札はテーブルの上に置く（隣の席番号を隠さない）
+  // 名前の札はテーブルの上に置く。長い名前は字を小さくして、隣の席番号を隠さない
+  const size = Math.min(14, 62 / name.length);
+  const tag = name.length * size + 10;
   const tagX = CX[me.table];
 
   root.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="座席表。席は ${seat}、${describeSeat(seat)}">
@@ -93,7 +95,7 @@ export function setSeatMap(root, { rows, seat, name, img }) {
       <circle class="ring" cx="${me.x}" cy="${me.y}" r="30" fill="none" stroke="#dbe84a" stroke-width="5"/>
     </g>
     <g class="walker"><image href="${img}" x="-24" y="-30" width="48" height="48"/></g>
-    <g class="arrived tag"><path d="${roughRect(tagX - tag / 2, me.y - 12, tag, 25, 8, j)}" fill="#dbe84a" stroke="${INK}" stroke-width="2.5"/><text x="${tagX}" y="${me.y + 6}" text-anchor="middle"></text></g>
+    <g class="arrived tag"><path d="${roughRect(tagX - tag / 2, me.y - 12, tag, 25, 8, j)}" fill="#dbe84a" stroke="${INK}" stroke-width="2.5"/><text x="${tagX}" y="${me.y + 6}" text-anchor="middle" style="font-size:${size.toFixed(1)}px"></text></g>
   </svg>`;
   root.querySelector('.tag text').textContent = name;
 
