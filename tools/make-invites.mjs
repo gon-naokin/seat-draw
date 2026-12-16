@@ -92,7 +92,7 @@ async function main() {
   await writeFile(path.join(src, 'invites.local.html'), sheetHtml({
     event,
     reception: receptionUrl(base, plan.reception),
-    people: plan.people.map((p) => ({ vip: p.vip, name: p.name, dept: p.dept, group: groupText(p), url: inviteUrl(base, p.token) })),
+    people: plan.people.map((p) => ({ vip: p.vip, seat: p.vip ? p.seat : null, name: p.name, dept: p.dept, group: groupText(p), url: inviteUrl(base, p.token) })),
   }));
 
   console.log(`招待状を ${plan.people.length} 人分作りました（うち VIP ${plan.people.filter((p) => p.vip).length} 人）。`);

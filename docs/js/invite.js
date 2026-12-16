@@ -53,6 +53,7 @@ function showCard() {
     ['終了', event.end],
     ['会場', event.venue],
     ['住所', event.address],
+    ['お席', me.vip && `${me.seat}（${parseSeat(me.seat).table}テーブル）\n${describeSeat(me.seat)}`], // 席が決まっている人だけ、はじめから載せる
     ['会費', event.fee],
     ['連絡先', event.contact],
   ].filter(([, v]) => v);

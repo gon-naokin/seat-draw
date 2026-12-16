@@ -6,7 +6,7 @@ import { qrSvg } from './qr.mjs';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 export function sheetHtml({ event, reception, people }) {
-  const message = (p) => `${call(p, 'さん')}\n「${event.title}」の招待状です。${p.vip ? '当日のお席もご覧いただけます。' : '当日、お席のくじを引けます。'}\n${p.url}`;
+  const message = (p) => `${call(p, 'さん')}\n「${event.title}」の招待状です。${p.vip ? `お席は ${p.seat} です。` : '当日、お席のくじを引けます。'}\n${p.url}`;
   const card = (p) => `<article>
   <h2>${esc(call(p, ' 様'))}</h2>
   ${qrSvg(p.url)}

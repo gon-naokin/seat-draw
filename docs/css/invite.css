@@ -40,7 +40,7 @@ body.invite { background: var(--ice); }
 }
 .info dt, .info dd { margin: 0; padding: 12px 0; border-bottom: 1px solid var(--ice); }
 .info dt { color: var(--sub); padding-right: 24px; white-space: nowrap; }
-.info dd { font-weight: 700; overflow-wrap: anywhere; }
+.info dd { font-weight: 700; overflow-wrap: anywhere; white-space: pre-line; }
 .map {
   display: inline-block;
   margin-top: 22px;
