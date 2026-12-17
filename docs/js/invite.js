@@ -197,7 +197,7 @@ function showSeat(served = false) {
   const cheers = setCheers($('#cheers'));
   if (served) cheers.arrive(); else whenSeen($('#cheers'), 0.5, cheers.play);
 
-  const map = setSeatMap($('#seat-map'), { rows, seat: me.seat, name: call(me, 'さん'), img: cheer() });
+  const map = setSeatMap($('#seat-map'), { rows, seat: me.seat, name: call(me, 'さん').replace(' ', ''), img: cheer() });
   let named = null; // 全員の席を出したあとの、席 → [名前, 敬称か役職]
   const who = (seat) => (seat === me.seat ? 'あなたの席' : named?.[seat]?.join('') ?? '');
   const tip = (seat) => { $('#seat-tip').textContent = `${[seat, who(seat)].filter(Boolean).join('　')}\n${whereIs(seat)}`; };

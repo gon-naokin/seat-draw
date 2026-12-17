@@ -67,7 +67,7 @@ function roomSvg(rows, H, j, mine = null) {
     ${TABLES.map(table).join('')}`;
 }
 
-/** 椅子を少し大きくして、番号の下にお名前を入れる */
+/** 椅子を少し大きくして、番号の下にお名前を入れる。「姓 名」のときは 2 段に分ける */
 function nameChair(chair, [name, honorific]) {
   const id = chair.dataset.seat;
   const { x, y, dir } = place(id);
@@ -80,7 +80,12 @@ function nameChair(chair, [name, honorific]) {
     return node;
   };
   chair.querySelector('path').setAttribute('d', roughRect(cx - 20.5, y - 25, 41, 50, 11, wobble(parseSeat(id).no * 977)));
-  chair.querySelector('text').replaceWith(line(parseSeat(id).label, -13, 9.5), line(name, 4, Math.min(15, 33 / name.length)), line(honorific, 17, 10.5));
+  const label = parseSeat(id).label;
+  const parts = name.split(' ');
+  const fit = (text, size) => Math.min(size, 33 / text.length);
+  chair.querySelector('text').replaceWith(...(parts.length === 2
+    ? [line(label, -15, 8.5), line(parts[0], -3, fit(parts[0], 12.5)), line(parts[1], 9.5, fit(parts[1], 12.5)), line(honorific, 20, 8.5)]
+    : [line(label, -13, 9.5), line(name, 4, fit(name, 15)), line(honorific, 17, 10.5)]));
   chair.classList.add('named');
 }
 
