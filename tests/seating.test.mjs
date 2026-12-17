@@ -139,6 +139,24 @@ test('VIP の席を指定すると、そこにいた人だけが別の席に移�
   assert.deepEqual(second.changed.map((p) => p.name).sort(), ['甲総V', sitting.name].sort());
 });
 
+test('全員の席を出す日時：「開始」なら日付と開始の時刻。決めたときだけ、全員の招待状に全員の席が入る', async () => {
+  const at = (lines) => parseEvent(`会の名前：x\n全員の席を出す日時：${lines}`);
+  assert.equal(at('開始\n日付：2026-12-25\n開始：19:00').event.openFrom, '2026-12-25T19:00:00+09:00');
+  assert.equal(at('2026-12-25 9:30').event.openFrom, '2026-12-25T09:30:00+09:00');
+  assert.equal(at('').event.openFrom, undefined);
+  assert.equal(at('開始\n日付：2026-12-25').errors.length, 1);
+  assert.equal(at('夕方').errors.length, 1);
+
+  const p = plan(1);
+  const open = async (event, person) => unseal(person.token, (await sealAll(p, event)).invites[await idOf(person.token)]);
+  for (const person of [p.people.find((x) => x.vip), p.people.find((x) => !x.vip)]) {
+    assert.equal((await open({ title: 'x' }, person)).seats, undefined);
+    const { seats } = await open({ title: 'x', openFrom: '2026-12-25T19:00:00+09:00' }, person);
+    assert.equal(Object.keys(seats).length, 27);
+    for (const x of p.people) assert.equal(seats[x.seat].join(''), S.call(x, 'さん'));
+  }
+});
+
 test('招待状は本人のリンクでだけ開け、公開ファイルに名前が残らない', async () => {
   const p = plan(1);
   const { invites, reception } = await sealAll(p, { title: '懇親会', drawFrom: 'doors', drawNote: 'くじ引きです' });

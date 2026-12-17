@@ -162,6 +162,28 @@ function fadeIn() {
   });
 }
 
+/** 全員の席を出してよい時刻になったら 1 回だけ呼ぶ。それまでは、いつ出るかを書いておく */
+function whenOpen(run) {
+  const { event, seats } = invite;
+  if (!seats) return;
+  const at = Date.parse(event.openFrom);
+  const time = new Intl.DateTimeFormat('ja-JP', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Tokyo' }).format(at);
+  $('#seat-open').textContent = `${time} から、みなさんのお名前も出ます`;
+  let timer = 0;
+  let open = false;
+  const check = () => {
+    if (open) return;
+    clearTimeout(timer);
+    const wait = at - Date.now();
+    if (wait > 0) { timer = setTimeout(check, Math.min(wait + 200, 2 ** 31 - 1)); return; }
+    open = true;
+    run(seats);
+  };
+  check();
+  // 画面を閉じている間はタイマーが止まることがあるので、戻ってきたときにも確かめる
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+}
+
 let seatShown = false;
 /** served は、くじを引いた直後かどうか */
 function showSeat(served = false) {
@@ -176,12 +198,19 @@ function showSeat(served = false) {
   if (served) cheers.arrive(); else whenSeen($('#cheers'), 0.5, cheers.play);
 
   const map = setSeatMap($('#seat-map'), { rows, seat: me.seat, name: call(me, 'さん'), img: cheer() });
-  const tip = (seat) => { $('#seat-tip').textContent = `${seat}${seat === me.seat ? '　あなたの席' : ''}\n${whereIs(seat)}`; };
+  let named = null; // 全員の席を出したあとの、席 → [名前, 敬称か役職]
+  const who = (seat) => (seat === me.seat ? 'あなたの席' : named?.[seat]?.join('') ?? '');
+  const tip = (seat) => { $('#seat-tip').textContent = `${[seat, who(seat)].filter(Boolean).join('　')}\n${whereIs(seat)}`; };
   const label = (zoomed) => { $('#seat-zoom').textContent = zoomed ? '全体を見る' : '席のまわりを見る'; };
   tip(me.seat);
   map.onTap(tip);
   $('#seat-zoom').onclick = () => label(map.toggle());
   whenSeen($('#seat-map'), 0.45, map.play);
+  whenOpen((seats) => {
+    named = seats;
+    map.names(seats);
+    $('#seat-open').textContent = '席を押すと、お名前と場所が出ます';
+  });
 
   $('#myseat b').textContent = me.seat;
   // 席の画面が見えていないときだけ、下に「あなたの席」を出す

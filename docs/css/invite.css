@@ -130,6 +130,7 @@ body.invite { background: var(--ice); }
 .map-box .ring { transform-box: fill-box; transform-origin: center; animation: ring 1.5s ease-out infinite; }
 @keyframes ring { from { transform: scale(.7); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
 .tip { margin: 12px 0 8px; font-weight: 700; color: var(--ink); white-space: pre-line; line-height: 1.6; }
+#seat-open:not(:empty) { margin-top: 14px; color: var(--ink); }
 .show { margin: 26px 16px 0; font-weight: 700; color: var(--ink); }
 
 @media (prefers-reduced-motion: reduce) {

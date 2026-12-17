@@ -1,6 +1,7 @@
 // 招待状の座席の絵。
 // setSeatMap … 自分の席。キャラクターが手前から席まで歩いていき、着いたら部屋全体が見える。
 //              席を押すと場所をことばで出し、ボタンで「自分の席のまわり」と「全体」を切り替える。
+//              会が始まったら names() で全員のお名前を椅子に入れる。
 // setWaitingRoom … くじを待つ間の部屋。キャラクターが気ままに席を移り、席を押すと座りに来る。自分の席は分からない。
 
 import { TABLES, parseSeat, rowOf, seatId, sideOf } from './seating.js';
@@ -64,6 +65,23 @@ function roomSvg(rows, H, j, mine = null) {
     <text class="end" x="${W / 2}" y="30" text-anchor="middle">奥</text>
     <text class="end" x="${W / 2}" y="${H - 17}" text-anchor="middle">手前</text>
     ${TABLES.map(table).join('')}`;
+}
+
+/** 椅子を少し大きくして、番号の下にお名前を入れる */
+function nameChair(chair, [name, honorific]) {
+  const id = chair.dataset.seat;
+  const { x, y, dir } = place(id);
+  const cx = x + dir * 2.5;
+  const line = (text, dy, size) => {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    for (const [k, v] of Object.entries({ x: cx, y: y + dy, 'text-anchor': 'middle' })) node.setAttribute(k, v);
+    node.style.fontSize = `${size.toFixed(1)}px`;
+    node.textContent = text;
+    return node;
+  };
+  chair.querySelector('path').setAttribute('d', roughRect(cx - 20.5, y - 25, 41, 50, 11, wobble(parseSeat(id).no * 977)));
+  chair.querySelector('text').replaceWith(line(parseSeat(id).label, -13, 9.5), line(name, 4, Math.min(15, 33 / name.length)), line(honorific, 17, 10.5));
+  chair.classList.add('named');
 }
 
 const HOP = [{ transform: 'translateY(0)' }, { transform: 'translateY(-9px)', offset: 0.35 }, { transform: 'translateY(0)', offset: 0.7 }, { transform: 'translateY(-3px)', offset: 0.85 }, { transform: 'translateY(0)' }];
@@ -178,6 +196,15 @@ export function setSeatMap(root, { rows, seat, name, img }) {
       arrive();
       glide(zoomed ? whole : around(me.x, me.y));
       return !zoomed;
+    },
+    /** 全員のお名前を出す。seats は 席 → [名前, 敬称か役職]。奥の席から順に跳ねる */
+    names(seats) {
+      svg.querySelectorAll('.chair').forEach((chair) => {
+        const id = chair.dataset.seat;
+        if (!seats[id]) return;
+        nameChair(chair, seats[id]);
+        setTimeout(() => hopUp(chair), rowOf(parseSeat(id).no) * 90);
+      });
     },
     /** 席を押したとき。席の番号を渡す */
     onTap(callback) {

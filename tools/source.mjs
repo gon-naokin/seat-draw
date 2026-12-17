@@ -33,7 +33,7 @@ export const keyOf = (p) => `${p.company} ${p.dept} ${p.name}`;
 
 const FIELDS = {
   会の名前: 'title', 日付: 'date', 受付: 'doors', 開始: 'start', 終了: 'end', 会場: 'venue', 住所: 'address', 地図: 'map',
-  会費: 'fee', 連絡先: 'contact', くじを引ける日時: 'drawFrom', ご挨拶: 'message', くじの案内: 'drawNote',
+  会費: 'fee', 連絡先: 'contact', くじを引ける日時: 'drawFrom', 全員の席を出す日時: 'openFrom', ご挨拶: 'message', くじの案内: 'drawNote',
 };
 const MULTILINE = ['message', 'drawNote'];
 
@@ -83,6 +83,16 @@ export function parseEvent(text) {
     const time = event.drawFrom.match(/(\d{1,2})[:：](\d{2})\s*$/);
     if (iso && time) event.drawFrom = `${iso}T${time[1].padStart(2, '0')}:${time[2]}:00+09:00`;
     else errors.push(`くじを引ける日時が読めません：${event.drawFrom}（例：2026-12-25 17:30）`);
+  }
+  if (event.openFrom === '開始') {
+    const time = event.start?.match(/^(\d{1,2})[:：](\d{2})/);
+    if (event.date && time) event.openFrom = `${event.date}T${time[1].padStart(2, '0')}:${time[2]}:00+09:00`;
+    else errors.push('「全員の席を出す日時」を「開始」にするには、日付と開始の時刻（例：19:00）を書いてください。');
+  } else if (event.openFrom) {
+    const iso = isoDate(event.openFrom);
+    const time = event.openFrom.match(/(\d{1,2})[:：](\d{2})\s*$/);
+    if (iso && time) event.openFrom = `${iso}T${time[1].padStart(2, '0')}:${time[2]}:00+09:00`;
+    else errors.push(`全員の席を出す日時が読めません：${event.openFrom}（例：2026-12-25 19:00）`);
   }
   if (event.map && !/^https?:\/\//.test(event.map)) errors.push('地図は https:// で始まるリンクにしてください。');
   for (const k of Object.keys(event)) if (!event[k]) delete event[k];

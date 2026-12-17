@@ -12,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { drawSeat, placeVips, planSeats, rowCount } from '../docs/js/seating.js';
 import { idOf, newToken, seal } from '../docs/js/seal.js';
-import { groupText } from '../docs/js/state.js';
+import { groupText, isTitled } from '../docs/js/state.js';
 import { keyOf, parseEvent, parseRoster } from './source.mjs';
 import { sheetHtml } from './sheet.mjs';
 
@@ -54,9 +54,13 @@ export async function sealAll({ people, reception }, event) {
   const rows = rowCount(people);
   const invites = {};
   const { drawFrom, drawNote, ...eventForVip } = event; // VIP の招待状には、くじのことを載せない
+  // 全員の席を出す日時が決まっているときだけ、席 → [名前, 敬称か役職] を全員の招待状に入れる
+  const seats = event.openFrom && Object.fromEntries(people
+    .map((p) => [p.seat, isTitled(p) ? [p.name.slice(0, -p.dept.length), p.dept] : [p.name, 'さん']])
+    .sort(([a], [b]) => (a < b ? -1 : 1)));
   for (const p of people) {
     const { name, company, dept, vip, seat } = p;
-    invites[await idOf(p.token)] = await seal(p.token, { event: vip ? eventForVip : event, rows, me: { name, company, dept, vip, seat } });
+    invites[await idOf(p.token)] = await seal(p.token, { event: vip ? eventForVip : event, rows, me: { name, company, dept, vip, seat }, ...(seats && { seats }) });
   }
   // 並び順から名簿の順番が分からないように、番号順にする
   const sorted = Object.fromEntries(Object.entries(invites).sort(([a], [b]) => (a < b ? -1 : 1)));
